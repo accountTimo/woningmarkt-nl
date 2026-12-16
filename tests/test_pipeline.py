@@ -94,3 +94,16 @@ class AddExtraTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SeoTest(unittest.TestCase):
+    def test_pages_and_sitemap(self):
+        import seo
+        nl = {"code": "NL01", "naam": "Nederland", "type": "land", "prijs": 400000, "jaren": [2024, 2025], "prijzen": [380000, 400000]}
+        g = {"code": "GM0518", "naam": "'s-Gravenhage (gemeente)", "type": "gemeente", "prijs": 450000, "d1": 4.0, "d5": None,
+             "d10": None, "rang": 1, "van": 1, "jaren": [2024, 2025], "prijzen": [430000, 450000]}
+        out = seo.bestanden([nl, g], 2025)
+        self.assertIn("gemeente/s-gravenhage/index.html", out)
+        self.assertIn("Huizenprijs 's-Gravenhage", out["gemeente/s-gravenhage/index.html"])
+        self.assertIn("gemeente/s-gravenhage/</loc>", out["sitemap.xml"])
+        self.assertIn("Sitemap:", out["robots.txt"])

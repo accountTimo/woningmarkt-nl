@@ -2,6 +2,9 @@
 
 import csv
 import json
+import shutil
+
+import seo
 import sys
 from pathlib import Path
 
@@ -139,7 +142,14 @@ def main() -> int:
     kaart = json.loads(MAP.read_text(encoding="utf-8")) if MAP.exists() else None
     info = add_extra(regions, json.loads(EXTRA.read_text(encoding="utf-8"))) if EXTRA.exists() else None
     html = render(latest, regions, TEMPLATE.read_text(encoding="utf-8"), kaart, info)
-    OUT.write_text(html, encoding="utf-8")
+    teller = (ROOT / "teller.html").read_text(encoding="utf-8").strip() if (ROOT / "teller.html").exists() else ""
+    OUT.write_text(html.replace("__TELLER__", teller), encoding="utf-8")
+    for pad, inhoud in seo.bestanden(regions, latest, teller).items():
+        doel = OUT.parent / pad
+        doel.parent.mkdir(parents=True, exist_ok=True)
+        doel.write_text(inhoud, encoding="utf-8")
+    for f in (ROOT / "static").glob("*"):
+        shutil.copy(f, OUT.parent / f.name)
     print(f"Built {OUT} with {len(regions)} regions for {latest}")
     return 0
 
