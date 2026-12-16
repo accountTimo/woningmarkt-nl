@@ -129,6 +129,26 @@
   .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; }
   .chips .chip small { font-weight: 500; opacity: .8; }
   .vs { color: var(--ink2); font-size: 14px; margin: 8px 0 0; }
+
+  /* Stock: type mix and owner/renter split */
+  .stock { display: grid; grid-template-columns: 1fr 1fr 0.8fr; gap: 28px; }
+  .stock h3 { font-size: 15px; margin: 0 0 4px; }
+  .stock .hint { margin: 0 0 12px; }
+  .sbar { display: flex; height: 26px; border-radius: 8px; overflow: hidden; margin: 4px 0 2px; }
+  .sbar i { display: block; height: 100%; min-width: 2px; }
+  .sbar.small { height: 12px; border-radius: 5px; opacity: .75; }
+  .srow { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: center; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .srow b { color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .skeys { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--ink2); margin-top: 10px; }
+  .skeys span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+  .verdict { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--bg); font-size: 14px; color: var(--ink2); }
+  .verdict b { color: var(--ink); }
+  .tprice { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+  .tprice li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+  .tprice li:last-child { border-bottom: 0; }
+  .note { font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+  :root { --t1: #3a55b4; --t2: #7d9de0; --t3: #c9a227; --t4: #e8590c; --t5: #8e3824; --k1: #2f5d50; --k2: #d89a4e; --k3: #e2c79e; }
+  @media (prefers-color-scheme: dark) { :root { --t1: #6886dc; --t2: #a9c0ec; --t3: #e0bf4f; --t4: #ff8a4c; --t5: #c8733b; --k1: #3ddc97; --k2: #f0a868; --k3: #8d7a60; } }
   .chart-box { position: relative; margin-top: 10px; }
   #grafiek { width: 100%; height: auto; display: block; overflow: visible; }
   #grafiek text { fill: var(--muted); font-size: 12px; }
@@ -175,7 +195,7 @@
   footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 28px; }
 
   @media (max-width: 960px) {
-    .hero-in, .grid2, .grid3 { grid-template-columns: 1fr; }
+    .hero-in, .grid2, .grid3, .stock { grid-template-columns: 1fr; }
     .kpis { grid-template-columns: 1fr 1fr; }
     td.hide, th.hide { display: none; }
   }
@@ -215,6 +235,7 @@
           <button data-m="prijs" aria-pressed="true">Prijs</button>
           <button data-m="d1" aria-pressed="false">1 jaar</button>
           <button data-m="d5" aria-pressed="false">5 jaar</button>
+          <button data-m="gecorr" aria-pressed="false" title="Gecorrigeerd voor het soort woningen">Eerlijk</button>
         </div>
       </div>
       <div class="map-box">
@@ -248,6 +269,31 @@
     </div>
   </section>
 
+  <section class="card pad" id="voorraad" style="margin-bottom:18px">
+    <div class="head"><h2 id="v-titel">Wat voor woningen staan er?</h2><span class="hint">vergeleken met heel Nederland</span></div>
+    <div class="stock">
+      <div>
+        <h3>Soort woningen</h3>
+        <p class="hint" id="v-mixjaar"></p>
+        <div id="v-mix"></div>
+        <div class="skeys" id="v-mixkeys"></div>
+        <div class="verdict" id="v-oordeel"></div>
+      </div>
+      <div>
+        <h3>Koop of huur</h3>
+        <p class="hint" id="v-huurjaar"></p>
+        <div id="v-huur"></div>
+        <div class="skeys"><span style="--c:var(--k1)">koop</span><span style="--c:var(--k2)">huur corporatie</span><span style="--c:var(--k3)">huur particulier</span></div>
+        <p class="note">Gemiddelde huurprijzen per gemeente publiceert CBS niet; daarom tonen we hoeveel woningen er gehuurd worden.</p>
+      </div>
+      <div>
+        <h3>Prijs per woningtype</h3>
+        <p class="hint" id="v-typejaar"></p>
+        <ul class="tprice" id="v-type"></ul>
+      </div>
+    </div>
+  </section>
+
   <section class="grid3">
     <div class="card pad"><div class="head"><h2>Snelste stijgers</h2><span class="hint">t.o.v. __VORIG__</span></div><ul class="list" id="l-up"></ul></div>
     <div class="card pad"><div class="head"><h2>Grootste dalers</h2><span class="hint">t.o.v. __VORIG__</span></div><ul class="list" id="l-down"></ul></div>
@@ -277,13 +323,14 @@
 
   <footer>
     Bron: <a href="https://opendata.cbs.nl/statline/#/CBS/nl/dataset/83625NED/table">CBS, tabel 83625NED</a> (bestaande koopwoningen; gemiddelde verkoopprijzen, regio)
+    · Woningvoorraad: CBS 85035NED, 82900NED · Prijs per type: CBS 85791NED
     · Kaart: <a href="https://www.pdok.nl/">PDOK</a>, CBS gebiedsindelingen. Gemeenten in de indeling van __JAAR__.
   </footer>
 </main>
 
 <script id="data" type="application/json">__DATA__</script>
 <script>
-const { jaar, regios, kaart } = JSON.parse(document.getElementById("data").textContent);
+const { jaar, regios, kaart, info } = JSON.parse(document.getElementById("data").textContent);
 const $ = id => document.getElementById(id);
 const nl = regios.find(r => r.type === "land");
 const gm = regios.filter(r => r.type === "gemeente");
@@ -381,7 +428,7 @@ function schaal() {
     const brk = [1, 2, 3, 4, 5, 6].map(i => v[Math.floor(i / 7 * v.length)]);
     return { kleur: x => SEQ[brk.filter(b => x >= b).length], lo: kfmt(v[0]), hi: kfmt(v[v.length - 1]), stops: SEQ };
   }
-  const brk = modus === "d1" ? [-2, 0, 5, 10, 15] : [10, 20, 30, 40, 50];
+  const brk = modus === "d1" ? [-2, 0, 5, 10, 15] : modus === "d5" ? [10, 20, 30, 40, 50] : [-20, -7, 7, 20, 40];
   return { kleur: x => x == null ? "--mid" : DIV[brk.filter(b => x >= b).length], lo: pfmt(brk[0]) + " of minder", hi: pfmt(brk[brk.length - 1]) + " of meer", stops: DIV };
 }
 function tekenKaart() {
@@ -405,7 +452,8 @@ function kleurKaart() {
   if (sel) $("kaart").appendChild(sel);
   $("lg-bar").innerHTML = s.stops.map(c => `<i style="background:var(${c})"></i>`).join("");
   $("lg-lo").textContent = s.lo; $("lg-hi").textContent = s.hi;
-  $("kaart-titel").textContent = modus === "prijs" ? "Prijs per gemeente" : `Prijsverandering in ${modus === "d1" ? "1 jaar" : "5 jaar"}`;
+  $("kaart-titel").textContent = modus === "prijs" ? "Prijs per gemeente" : modus === "gecorr" ? "Duur of goedkoop, eerlijk vergeleken"
+    : `Prijsverandering in ${modus === "d1" ? "1 jaar" : "5 jaar"}`;
 }
 const tip = $("tip"), box = document.querySelector(".map-box");
 $("kaart").addEventListener("mousemove", e => {
@@ -481,10 +529,48 @@ function kies(r, scroll) {
       `<b>${Math.abs(verschil)}% ${verschil > 0 ? "duurder" : "goedkoper"}</b> dan gemiddeld in Nederland (${fmt(Math.abs(r.prijs - nl.prijs))} ${verschil > 0 ? "meer" : "minder"}).`;
   }
   tekenGrafiek(r);
+  voorraad(r);
   kleurKaart();
   $("zoek").value = r === nl ? "" : naam(r);
   history.replaceState(null, "", r === nl ? location.pathname : "#" + encodeURIComponent(naam(r)));
   if (scroll) $("zoek").closest(".card").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+/* Housing stock: type mix, owner/renter, price per type */
+const TYPES = [["appartement", "appartement", "--t1"], ["tussenwoning", "tussenwoning", "--t2"], ["hoekwoning", "hoekwoning", "--t3"],
+               ["twee_onder_een_kap", "2-onder-1-kap", "--t4"], ["vrijstaand", "vrijstaand", "--t5"]];
+const sbar = (parts, small) => `<div class="sbar${small ? " small" : ""}">${parts.filter(p => p[1] > 0)
+  .map(([lbl, v, c]) => `<i style="width:${v}%;background:var(${c})" title="${lbl}: ${v.toLocaleString("nl-NL")}%"></i>`).join("")}</div>`;
+function voorraad(r) {
+  if (!info || !nl.mix) { $("voorraad").hidden = true; return; }
+  const wie = r === nl ? "Nederland" : naam(r);
+  $("v-titel").textContent = r === nl ? "Wat voor woningen staan er in Nederland?" : `Wat voor woningen staan er in ${wie}?`;
+  $("v-mixjaar").textContent = `alle woningen, 1 januari ${info.mixjaar}`;
+  $("v-huurjaar").textContent = `alle woningen, ${info.huurjaar}`;
+  $("v-typejaar").textContent = `gemiddelde verkoopprijs in Nederland, ${info.typejaar}`;
+  const mixParts = m => TYPES.map(([k, lbl, c]) => [lbl, m?.[k] ?? 0, c]);
+  const rij = (lbl, inner) => `<div class="srow"><b>${esc(lbl)}</b>${inner}</div>`;
+  $("v-mix").innerHTML = (r !== nl && r.mix ? rij(wie, sbar(mixParts(r.mix))) : "") + rij("Nederland", sbar(mixParts(nl.mix), r !== nl));
+  const m = r.mix || nl.mix;
+  $("v-mixkeys").innerHTML = TYPES.map(([k, lbl, c]) => `<span style="--c:var(${c})">${lbl} ${(m[k] ?? 0).toLocaleString("nl-NL")}%</span>`).join("");
+  const huurParts = h => [["koop", h.koop, "--k1"], ["corporatie", h.corporatie, "--k2"], ["particulier", h.particulier, "--k3"]];
+  $("v-huur").innerHTML = (r !== nl && r.huur ? rij(wie, sbar(huurParts(r.huur))) : "") + (nl.huur ? rij("Nederland", sbar(huurParts(nl.huur), r !== nl)) : "") +
+    (r.huur ? `<p class="hint" style="margin:8px 0 0">${r.huur.huur.toLocaleString("nl-NL")}% van de woningen in ${esc(wie)} is een huurwoning.</p>` : "");
+  // Verdict: is it expensive because of where it is, or because of what is built there?
+  const o = $("v-oordeel");
+  if (r === nl || r.gecorr == null) {
+    o.innerHTML = "Een gemeente met veel vrijstaande huizen lijkt al snel duur. Kies een gemeente om te zien hoe duur hij is <b>als je het soort woningen meetelt</b>.";
+  } else {
+    const ruw = Math.round((r.prijs / nl.prijs - 1) * 100), g = Math.round(r.gecorr);
+    const woord = v => v === 0 ? "even duur als" : `${Math.abs(v)}% ${v > 0 ? "duurder" : "goedkoper"} dan`;
+    o.innerHTML = `Met deze mix van woningen zou je hier zo'n <b>${fmt(r.verwacht)}</b> verwachten. ` +
+      `Eerlijk vergeleken is ${esc(wie)} dus <b>${woord(g)}</b> het landelijk gemiddelde` +
+      (Math.abs(g - ruw) >= 3 ? `, in plaats van ${woord(ruw)}.` : ".") +
+      ` <span class="hint">(schatting)</span>`;
+  }
+  const tp = info.typeprijs;
+  $("v-type").innerHTML = TYPES.filter(([k]) => tp[k]).map(([k, lbl, c]) =>
+    `<li><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(${c});margin-right:8px"></span>${lbl}</span><b class="num">${fmt(tp[k])}</b></li>`).join("");
 }
 
 /* Search with suggestions */

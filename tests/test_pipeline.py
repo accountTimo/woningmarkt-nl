@@ -59,5 +59,34 @@ class BuildRegionsTest(unittest.TestCase):
         self.assertTrue(html.endswith("2025"))
 
 
+class AddExtraTest(unittest.TestCase):
+    def test_mix_correction_and_tenure(self):
+        regions = [
+            {"code": "NL01", "type": "land", "prijs": 300},
+            # Only detached homes, priced exactly at the national detached price:
+            # pricier than average, but 0% once corrected for the mix.
+            {"code": "GM0001", "type": "gemeente", "prijs": 400},
+            {"code": "GM0002", "type": "gemeente", "prijs": 220},
+        ]
+        extra = {
+            "mix": {"jaar": 2026, "regios": {
+                "NL01": {"appartement": 50, "vrijstaand": 50},
+                "GM0001": {"vrijstaand": 100},
+                "GM0002": {"appartement": 100},
+            }},
+            "huur": {"jaar": 2025, "regios": {"GM0001": {"koop": 80, "huur": 20, "corporatie": 15, "particulier": 5}}},
+            "typeprijs": {"jaar": 2025, "prijzen": {"totaal": 300, "appartement": 200, "vrijstaand": 400}},
+        }
+        info = build.add_extra(regions, extra)
+        nl, a, b = regions
+        self.assertEqual(nl["gecorr"], 0.0)
+        self.assertEqual(a["verwacht"], 400)
+        self.assertEqual(a["gecorr"], 0.0)
+        self.assertEqual(b["gecorr"], 10.0)
+        self.assertEqual(a["huur"]["huur"], 20)
+        self.assertNotIn("huur", b)
+        self.assertEqual(info["typejaar"], 2025)
+
+
 if __name__ == "__main__":
     unittest.main()

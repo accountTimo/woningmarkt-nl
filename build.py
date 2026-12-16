@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).parent
 DATA = ROOT / "data" / "prices.csv"
 MAP = ROOT / "data" / "kaart.json"
+EXTRA = ROOT / "data" / "extra.json"
 TEMPLATE = ROOT / "template.html"
 OUT = ROOT / "site" / "index.html"
 
@@ -72,8 +73,10 @@ def build_regions(records: list[dict]) -> tuple[int, list[dict]]:
     return latest, regions
 
 
-def render(latest: int, regions: list[dict], template: str, kaart: dict | None = None) -> str:
-    payload = json.dumps({"jaar": latest, "regios": regions, "kaart": kaart}, ensure_ascii=False)
+def render(
+    latest: int, regions: list[dict], template: str, kaart: dict | None = None, info: dict | None = None
+) -> str:
+    payload = json.dumps({"jaar": latest, "regios": regions, "kaart": kaart, "info": info}, ensure_ascii=False)
     # Keep the JSON from closing the <script> tag early.
     payload = payload.replace("</", "<\\/")
     return (
@@ -81,6 +84,45 @@ def render(latest: int, regions: list[dict], template: str, kaart: dict | None =
         .replace("__JAAR__", str(latest))
         .replace("__VORIG__", str(latest - 1))
     )
+
+
+def add_extra(regions: list[dict], extra: dict) -> dict:
+    """Attach housing mix and tenure, and estimate a price level corrected for the mix.
+
+    The expected price is what an average home would cost if every type sold at
+    the national average for that type. Comparing the real price with it shows
+    whether a place is expensive because of *what* is built there or *where* it is.
+    The mix counts all homes (also rented ones), so this is an estimate.
+    """
+    mix = extra["mix"]["regios"]
+    tenure = extra["huur"]["regios"]
+    type_price = extra["typeprijs"]["prijzen"]
+
+    def expected(shares: dict) -> float | None:
+        total = sum(shares.get(t, 0) for t in type_price if t != "totaal")
+        if not total:
+            return None
+        return sum(shares.get(t, 0) * p for t, p in type_price.items() if t != "totaal") / total
+
+    nl = next((r for r in regions if r["type"] == "land"), None)
+    nl_ratio = None
+    if nl and nl["code"] in mix and (e := expected(mix[nl["code"]])):
+        nl_ratio = nl["prijs"] / e
+    for r in regions:
+        if r["code"] in mix:
+            r["mix"] = mix[r["code"]]
+            e = expected(r["mix"])
+            if e and nl_ratio:
+                r["verwacht"] = round(e)
+                r["gecorr"] = round((r["prijs"] / e / nl_ratio - 1) * 100, 1)
+        if r["code"] in tenure:
+            r["huur"] = tenure[r["code"]]
+    return {
+        "typeprijs": type_price,
+        "typejaar": extra["typeprijs"]["jaar"],
+        "mixjaar": extra["mix"]["jaar"],
+        "huurjaar": extra["huur"]["jaar"],
+    }
 
 
 def main() -> int:
@@ -91,7 +133,8 @@ def main() -> int:
     latest, regions = build_regions(records)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     kaart = json.loads(MAP.read_text(encoding="utf-8")) if MAP.exists() else None
-    html = render(latest, regions, TEMPLATE.read_text(encoding="utf-8"), kaart)
+    info = add_extra(regions, json.loads(EXTRA.read_text(encoding="utf-8"))) if EXTRA.exists() else None
+    html = render(latest, regions, TEMPLATE.read_text(encoding="utf-8"), kaart, info)
     OUT.write_text(html, encoding="utf-8")
     print(f"Built {OUT} with {len(regions)} regions for {latest}")
     return 0
