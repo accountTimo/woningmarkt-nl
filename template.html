@@ -129,6 +129,11 @@
   .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; }
   .chips .chip small { font-weight: 500; opacity: .8; }
   .vs { color: var(--ink2); font-size: 14px; margin: 8px 0 0; }
+  .huurregel { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding: 10px 14px;
+               border-radius: 12px; background: var(--bg); font-size: 14px; color: var(--ink2); }
+  .huurregel b { font-size: 20px; color: var(--ink); }
+  .huurregel a { font-size: 13px; }
+  .huurregel:empty { display: none; }
 
   /* Stock: type mix and owner/renter split */
   .stock { display: grid; grid-template-columns: 1fr 1fr 0.8fr; gap: 28px; }
@@ -269,6 +274,7 @@
       </div>
       <div class="chips" id="d-chips"></div>
       <p class="vs" id="d-vs"></p>
+      <div class="huurregel" id="d-huur"></div>
       <div class="chart-box">
         <div class="legend2"><span id="lg-sel" style="--c: var(--accent)"></span><span style="--c: var(--nl)">Nederland</span></div>
         <svg id="grafiek" viewBox="0 0 560 360" aria-label="Prijsverloop"></svg>
@@ -536,6 +542,10 @@ function kies(r, scroll) {
     $("d-vs").innerHTML = verschil === 0 ? "Precies het landelijk gemiddelde." :
       `<b>${Math.abs(verschil)}% ${verschil > 0 ? "duurder" : "goedkoper"}</b> dan gemiddeld in Nederland (${fmt(Math.abs(r.prijs - nl.prijs))} ${verschil > 0 ? "meer" : "minder"}).`;
   }
+  const lh = r.lasten?.huurder;
+  $("d-huur").innerHTML = lh == null ? "" :
+    `<span>Huren:</span><b class="num">${fmt(lh)}</b><span>per maand gemiddeld, ${r.lasten.corporatie != null ? `corporatie ${fmt(r.lasten.corporatie)}` : ""}</span>` +
+    `<a href="#voorraad">wat betekent dit?</a>`;
   tekenGrafiek(r);
   voorraad(r);
   kleurKaart();
