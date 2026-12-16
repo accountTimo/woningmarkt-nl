@@ -207,7 +207,24 @@
           border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
   footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 28px; }
 
+  .seg button { white-space: nowrap; }
+  @media (max-width: 600px) { .grid2 .head { flex-wrap: wrap; gap: 10px; } .seg { width: 100%; display: flex; } .seg button { flex: 1; padding-left: 4px; padding-right: 4px; font-size: 13px; } }
+  .calc { margin-bottom: 18px; }
+  .calc-in { display: grid; grid-template-columns: 220px 220px 1fr; gap: 16px; align-items: end; }
+  .calc label { display: grid; gap: 6px; font-size: 13px; color: var(--ink2); font-weight: 600; }
+  .euro { position: relative; }
+  .euro::before { content: "€"; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+  .euro input { width: 100%; box-sizing: border-box; font: inherit; font-size: 17px; padding: 10px 12px 10px 28px; border-radius: 10px;
+                border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .calc-out { font-size: 15px; color: var(--ink2); line-height: 1.45; }
+  .calc-out b.big2 { font-size: 26px; color: var(--ink); display: block; }
+  .calc-tips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .calc-tips:empty { display: none; }
+  .calc-tips button { font: inherit; font-size: 13px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line);
+                      background: var(--bg); color: var(--ink); cursor: pointer; }
+  .calc-note { margin: 12px 0 0; font-size: 12px; }
   @media (max-width: 960px) {
+    .calc-in { grid-template-columns: 1fr 1fr; } .calc-out { grid-column: 1 / -1; }
     .hero-in, .grid2, .grid3, .stock { grid-template-columns: 1fr; }
     .kpis { grid-template-columns: 1fr 1fr; }
     td.hide, th.hide { display: none; }
@@ -240,6 +257,17 @@
 <main class="wrap">
   <section class="kpis" id="kpis"></section>
 
+  <section class="card pad calc" id="calc">
+    <div class="head"><h2>Wat kan ik betalen?</h2><span class="hint">snelle schatting, geen advies</span></div>
+    <div class="calc-in">
+      <label>Bruto jaarinkomen (samen)<span class="euro"><input id="c-ink" inputmode="numeric" placeholder="bijv. 60.000"></span></label>
+      <label>Eigen geld<span class="euro"><input id="c-eigen" inputmode="numeric" placeholder="bijv. 20.000"></span></label>
+      <div class="calc-out" id="c-out"><span class="hint">Vul je inkomen in en de kaart laat zien waar een gemiddeld huis binnen bereik is.</span></div>
+    </div>
+    <div class="calc-tips" id="c-tips"></div>
+    <p class="hint calc-note">We rekenen met een hypotheek van ongeveer 4,7 × je bruto jaarinkomen. Kosten koper (circa 4%) betaal je zelf. Je echte maximum hangt af van rente, leeftijd, schulden en energielabel; een hypotheekadviseur rekent het precies uit.</p>
+  </section>
+
   <section class="grid2">
     <div class="card pad">
       <div class="head">
@@ -249,6 +277,7 @@
           <button data-m="d1" aria-pressed="false">1 jaar</button>
           <button data-m="d5" aria-pressed="false">5 jaar</button>
           <button data-m="gecorr" aria-pressed="false" title="Gecorrigeerd voor het soort woningen">Eerlijk</button>
+          <button data-m="betaal" aria-pressed="false" hidden>Budget</button>
         </div>
       </div>
       <div class="map-box">
@@ -437,6 +466,8 @@ const SEQ = ["--s0", "--s1", "--s2", "--s3", "--s4", "--s5", "--s6"];
 const DIV = ["--dn2", "--dn1", "--mid", "--up1", "--up2", "--up3"];
 let modus = "prijs", geselecteerd = null;
 function schaal() {
+  if (modus === "betaal")
+    return { kleur: x => ["--k1", "--t3", "--mid"][x ?? 2], lo: "binnen budget", hi: "te duur", stops: ["--k1", "--t3", "--mid"] };
   if (modus === "prijs") {
     const v = gm.map(r => r.prijs).sort((a, b) => a - b);
     const brk = [1, 2, 3, 4, 5, 6].map(i => v[Math.floor(i / 7 * v.length)]);
@@ -466,7 +497,7 @@ function kleurKaart() {
   if (sel) $("kaart").appendChild(sel);
   $("lg-bar").innerHTML = s.stops.map(c => `<i style="background:var(${c})"></i>`).join("");
   $("lg-lo").textContent = s.lo; $("lg-hi").textContent = s.hi;
-  $("kaart-titel").textContent = modus === "prijs" ? "Prijs per gemeente" : modus === "gecorr" ? "Duur of goedkoop, eerlijk vergeleken"
+  $("kaart-titel").textContent = modus === "betaal" ? "Waar past je budget?" : modus === "prijs" ? "Prijs per gemeente" : modus === "gecorr" ? "Duur of goedkoop, eerlijk vergeleken"
     : `Prijsverandering in ${modus === "d1" ? "1 jaar" : "5 jaar"}`;
 }
 const tip = $("tip"), box = document.querySelector(".map-box");
@@ -480,11 +511,41 @@ $("kaart").addEventListener("mousemove", e => {
 });
 $("kaart").addEventListener("mouseleave", () => tip.classList.remove("on"));
 $("kaart").addEventListener("click", e => { const r = byCode[e.target.dataset?.code]; if (r) kies(r); });
-document.querySelectorAll(".seg button").forEach(b => b.onclick = () => {
-  modus = b.dataset.m;
-  document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b));
+function zetModus(m) {
+  modus = m;
+  document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.m === m));
   kleurKaart();
-});
+}
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => zetModus(b.dataset.m));
+
+/* Affordability */
+const getal = id => parseInt($(id).value.replace(/[^0-9]/g, ""), 10) || 0;
+function reken() {
+  const ink = getal("c-ink"), eigen = getal("c-eigen");
+  const knop = document.querySelector('.seg [data-m="betaal"]');
+  if (ink < 10000) {
+    knop.hidden = true; $("c-tips").innerHTML = "";
+    $("c-out").innerHTML = '<span class="hint">Vul je inkomen in en de kaart laat zien waar een gemiddeld huis binnen bereik is.</span>';
+    if (modus === "betaal") zetModus("prijs");
+    return;
+  }
+  const hyp = ink * 4.7;
+  // Price plus ~4% buyer's costs must fit in mortgage + own money.
+  const budget = Math.round((hyp + eigen) / 1.04 / 1000) * 1000;
+  gm.forEach(r => r.betaal = r.prijs <= budget ? 0 : r.prijs <= budget * 1.1 ? 1 : 2);
+  const ok = gm.filter(r => r.betaal === 0).sort((a, b) => b.prijs - a.prijs);
+  $("c-out").innerHTML = `<b class="big2 num">tot ongeveer ${fmt(budget)}</b>` +
+    (ok.length ? `Een gemiddeld huis past in <b>${ok.length}</b> van de ${gm.length} gemeenten (groen op de kaart).`
+               : `Een gemiddeld huis is nergens binnen bereik; de goedkoopste gemeente is ${esc(gm.reduce((a, b) => a.prijs < b.prijs ? a : b).naam)}.`) +
+    (eigen < 0.04 * budget ? ` <span class="hint">Let op: voor kosten koper heb je zo'n ${fmt(Math.round(budget * 0.04 / 1000) * 1000)} eigen geld nodig.</span>` : "");
+  $("c-tips").innerHTML = ok.slice(0, 8).map(r => `<button data-code="${r.code}">${esc(r.naam)} · ${kfmt(r.prijs)}</button>`).join("");
+  knop.hidden = false;
+  zetModus("betaal");
+}
+["c-ink", "c-eigen"].forEach(id => $(id).addEventListener("input", e => {
+  const v = getal(id); e.target.value = v ? v.toLocaleString("nl-NL") : ""; reken();
+}));
+$("c-tips").onclick = e => { const b = e.target.closest("button"); if (b) kies(byCode[b.dataset.code], true); };
 
 /* Detail + chart */
 const W = 560, H = 360, P = { l: 50, r: 12, t: 10, b: 28 };
