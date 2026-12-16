@@ -96,6 +96,7 @@ def add_extra(regions: list[dict], extra: dict) -> dict:
     """
     mix = extra["mix"]["regios"]
     tenure = extra["huur"]["regios"]
+    lasten = extra.get("lasten", {}).get("regios", {})
     type_price = extra["typeprijs"]["prijzen"]
 
     def expected(shares: dict) -> float | None:
@@ -117,11 +118,14 @@ def add_extra(regions: list[dict], extra: dict) -> dict:
                 r["gecorr"] = round((r["prijs"] / e / nl_ratio - 1) * 100, 1)
         if r["code"] in tenure:
             r["huur"] = tenure[r["code"]]
+        if r["code"] in lasten:
+            r["lasten"] = lasten[r["code"]]
     return {
         "typeprijs": type_price,
         "typejaar": extra["typeprijs"]["jaar"],
         "mixjaar": extra["mix"]["jaar"],
         "huurjaar": extra["huur"]["jaar"],
+        "lastenjaar": extra.get("lasten", {}).get("jaar"),
     }
 
 

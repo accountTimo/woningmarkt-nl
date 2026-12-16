@@ -11,7 +11,7 @@ Dashboard met de gemiddelde verkoopprijs van bestaande koopwoningen per gemeente
 
 ## Data
 
-Bron: [CBS StatLine, tabel 83625NED](https://opendata.cbs.nl/statline/#/CBS/nl/dataset/83625NED/table), "Bestaande koopwoningen; gemiddelde verkoopprijzen, regio". Woningvoorraad: CBS 85035NED (woningtype) en 82900NED (koop/huur); prijs per woningtype: CBS 85791NED. CBS publiceert geen gemiddelde huurprijzen per gemeente. Gemeenten worden getoond in de indeling van het laatste jaar; opgeheven gemeenten vallen weg.
+Bron: [CBS StatLine, tabel 83625NED](https://opendata.cbs.nl/statline/#/CBS/nl/dataset/83625NED/table), "Bestaande koopwoningen; gemiddelde verkoopprijzen, regio". Woningvoorraad: CBS 85035NED (woningtype) en 82900NED (koop/huur); prijs per woningtype: CBS 85791NED. Woonlasten van huidige huurders en eigenaren: CBS 85950NED (kale huur min huurtoeslag; geen vraaghuur van nieuwe woningen). Gemeenten worden getoond in de indeling van het laatste jaar; opgeheven gemeenten vallen weg.
 
 ## Lokaal draaien
 
@@ -20,7 +20,7 @@ Alleen Python 3.12+ nodig, geen extra pakketten.
 ```sh
 python fetch.py       # haalt prijzen op van CBS -> data/prices.csv
 python fetch_map.py   # haalt gemeentegrenzen op van PDOK -> data/kaart.json
-python fetch_extra.py # haalt woningtypes en koop/huur op van CBS -> data/extra.json
+python fetch_extra.py # haalt woningtypes, koop/huur en woonlasten op van CBS -> data/extra.json
 python build.py   # bouwt site/index.html
 python -m unittest discover -s tests
 ```

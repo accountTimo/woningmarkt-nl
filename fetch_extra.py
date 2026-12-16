@@ -3,6 +3,7 @@
 - 85035NED: homes per type (apartment, terraced, ...) per region, latest year
 - 82900NED: owner-occupied vs rented homes per region, latest year
 - 85791NED: national average sale price per home type, latest full year
+- 85950NED: what households pay per month for their home per region, latest year
 
 Writes data/extra.json.
 """
@@ -103,17 +104,41 @@ def typeprijzen() -> tuple[int, dict]:
     return int(year[:4]), prices
 
 
+# Monthly net housing cost: for renters the bare rent minus rent allowance,
+# for owners mortgage costs plus property tax, insurance and maintenance.
+LASTEN_GROUPS = {
+    "T001096": "alle",
+    "A025403": "eigenaar",
+    "A025404": "huurder",
+    "A047047": "corporatie",
+    "A047048": "particulier",
+}
+
+
+def woonlasten() -> tuple[int, dict]:
+    year = latest_year("85950NED")
+    out: dict[str, dict] = {}
+    for r in rows("85950NED", f"Perioden eq '{year}' and HuishoudensEnWoningkenmerken eq 'T001139'"):
+        code, group = r["RegioS"].strip(), r["EigenaarHuurder"].strip()
+        value = r["NettoWoonlasten_3"]
+        if wanted(code) and group in LASTEN_GROUPS and value is not None:
+            out.setdefault(code, {})[LASTEN_GROUPS[group]] = value
+    return int(year[:4]), out
+
+
 def main() -> int:
     mix_year, mix = woningmix()
     huur_year, tenure = huur()
     prijs_year, prices = typeprijzen()
-    if not (mix and tenure and prices):
+    lasten_year, lasten = woonlasten()
+    if not (mix and tenure and prices and lasten):
         print("Missing data from CBS", file=sys.stderr)
         return 1
     extra = {
         "mix": {"jaar": mix_year, "regios": mix},
         "huur": {"jaar": huur_year, "regios": tenure},
         "typeprijs": {"jaar": prijs_year, "prijzen": prices},
+        "lasten": {"jaar": lasten_year, "regios": lasten},
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(extra, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

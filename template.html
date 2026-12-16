@@ -147,6 +147,14 @@
   .tprice li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--line); }
   .tprice li:last-child { border-bottom: 0; }
   .note { font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+  .lasten { margin-top: 16px; }
+  .lasten h4 { font-size: 14px; margin: 0 0 6px; }
+  .lasten .big { font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
+  .lasten .big small { font-size: 14px; font-weight: 500; color: var(--muted); }
+  .lasten ul { list-style: none; margin: 6px 0 0; padding: 0; font-size: 14px; }
+  .lasten li { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+  .lasten li:last-child { border-bottom: 0; }
+  .lasten li span { color: var(--ink2); }
   :root { --t1: #3a55b4; --t2: #7d9de0; --t3: #c9a227; --t4: #e8590c; --t5: #8e3824; --k1: #2f5d50; --k2: #d89a4e; --k3: #e2c79e; }
   @media (prefers-color-scheme: dark) { :root { --t1: #6886dc; --t2: #a9c0ec; --t3: #e0bf4f; --t4: #ff8a4c; --t5: #c8733b; --k1: #3ddc97; --k2: #f0a868; --k3: #8d7a60; } }
   .chart-box { position: relative; margin-top: 10px; }
@@ -284,7 +292,7 @@
         <p class="hint" id="v-huurjaar"></p>
         <div id="v-huur"></div>
         <div class="skeys"><span style="--c:var(--k1)">koop</span><span style="--c:var(--k2)">huur corporatie</span><span style="--c:var(--k3)">huur particulier</span></div>
-        <p class="note">Gemiddelde huurprijzen per gemeente publiceert CBS niet; daarom tonen we hoeveel woningen er gehuurd worden.</p>
+        <div id="v-lasten"></div>
       </div>
       <div>
         <h3>Prijs per woningtype</h3>
@@ -323,7 +331,7 @@
 
   <footer>
     Bron: <a href="https://opendata.cbs.nl/statline/#/CBS/nl/dataset/83625NED/table">CBS, tabel 83625NED</a> (bestaande koopwoningen; gemiddelde verkoopprijzen, regio)
-    · Woningvoorraad: CBS 85035NED, 82900NED · Prijs per type: CBS 85791NED
+    · Woningvoorraad: CBS 85035NED, 82900NED · Woonlasten: CBS 85950NED · Prijs per type: CBS 85791NED
     · Kaart: <a href="https://www.pdok.nl/">PDOK</a>, CBS gebiedsindelingen. Gemeenten in de indeling van __JAAR__.
   </footer>
 </main>
@@ -556,6 +564,19 @@ function voorraad(r) {
   const huurParts = h => [["koop", h.koop, "--k1"], ["corporatie", h.corporatie, "--k2"], ["particulier", h.particulier, "--k3"]];
   $("v-huur").innerHTML = (r !== nl && r.huur ? rij(wie, sbar(huurParts(r.huur))) : "") + (nl.huur ? rij("Nederland", sbar(huurParts(nl.huur), r !== nl)) : "") +
     (r.huur ? `<p class="hint" style="margin:8px 0 0">${r.huur.huur.toLocaleString("nl-NL")}% van de woningen in ${esc(wie)} is een huurwoning.</p>` : "");
+  // What residents pay per month now (existing contracts, after rent allowance).
+  const l = r.lasten || {}, ln = nl.lasten || {};
+  const mnd = v => v == null ? "–" : fmt(v);
+  const rijL = (lbl, k) => l[k] == null && ln[k] == null ? "" :
+    `<li><span>${lbl}</span><b class="num">${mnd(l[k] ?? null)}${r !== nl && ln[k] != null ? ` <small class="hint">NL ${mnd(ln[k])}</small>` : ""}</b></li>`;
+  $("v-lasten").innerHTML = info.lastenjaar && (l.huurder != null || r === nl) ? `<div class="lasten">
+      <h4>Wat huurders nu gemiddeld betalen</h4>
+      <div class="big num">${mnd(l.huurder)} <small>per maand</small></div>
+      <ul>${rijL("huur bij corporatie", "corporatie")}${rijL("huur bij particulier", "particulier")}${rijL("eigenaar (hypotheek e.d.)", "eigenaar")}</ul>
+      <p class="note">Gemiddelde van alle huidige huurders in ${info.lastenjaar}: kale huur min huurtoeslag. Oude contracten en sociale huur tellen mee,
+      dus wie nu een huis zoekt betaalt vaak flink meer. ${l.particulier == null && r !== nl ? "Voor particuliere huur publiceert CBS hier geen cijfer. " : ""}Bron: CBS 85950NED.</p>
+    </div>` : `<p class="note">Voor deze regio zijn geen huurcijfers bekend.</p>`;
+
   // Verdict: is it expensive because of where it is, or because of what is built there?
   const o = $("v-oordeel");
   if (r === nl || r.gecorr == null) {

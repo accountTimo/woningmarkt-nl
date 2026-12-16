@@ -76,6 +76,7 @@ class AddExtraTest(unittest.TestCase):
             }},
             "huur": {"jaar": 2025, "regios": {"GM0001": {"koop": 80, "huur": 20, "corporatie": 15, "particulier": 5}}},
             "typeprijs": {"jaar": 2025, "prijzen": {"totaal": 300, "appartement": 200, "vrijstaand": 400}},
+            "lasten": {"jaar": 2024, "regios": {"GM0002": {"huurder": 700, "corporatie": 500}}},
         }
         info = build.add_extra(regions, extra)
         nl, a, b = regions
@@ -86,6 +87,9 @@ class AddExtraTest(unittest.TestCase):
         self.assertEqual(a["huur"]["huur"], 20)
         self.assertNotIn("huur", b)
         self.assertEqual(info["typejaar"], 2025)
+        self.assertEqual(b["lasten"], {"huurder": 700, "corporatie": 500})
+        self.assertNotIn("lasten", a)
+        self.assertEqual(info["lastenjaar"], 2024)
 
 
 if __name__ == "__main__":
