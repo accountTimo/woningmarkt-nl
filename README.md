@@ -2,6 +2,7 @@
 
 Dashboard met de gemiddelde verkoopprijs van bestaande koopwoningen per gemeente en provincie in Nederland, 1995 tot nu.
 
+- Kaart van Nederland: prijs of prijsstijging per gemeente
 - Zoek je eigen gemeente en vergelijk met het landelijk gemiddelde
 - Sorteer gemeenten op prijs, stijging in 1 jaar of in 5 jaar
 - Link direct naar een gemeente: `index.html#Amersfoort`
@@ -15,7 +16,8 @@ Bron: [CBS StatLine, tabel 83625NED](https://opendata.cbs.nl/statline/#/CBS/nl/d
 Alleen Python 3.12+ nodig, geen extra pakketten.
 
 ```sh
-python fetch.py   # haalt data op van CBS -> data/prices.csv
+python fetch.py       # haalt prijzen op van CBS -> data/prices.csv
+python fetch_map.py   # haalt gemeentegrenzen op van PDOK -> data/kaart.json
 python build.py   # bouwt site/index.html
 python -m unittest discover -s tests
 ```

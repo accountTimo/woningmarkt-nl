@@ -7,6 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent
 DATA = ROOT / "data" / "prices.csv"
+MAP = ROOT / "data" / "kaart.json"
 TEMPLATE = ROOT / "template.html"
 OUT = ROOT / "site" / "index.html"
 
@@ -56,19 +57,30 @@ def build_regions(records: list[dict]) -> tuple[int, list[dict]]:
                 "prijs": now,
                 "d1": pct(now, reeks.get(latest - 1)),
                 "d5": pct(now, reeks.get(latest - 5)),
+                "d10": pct(now, reeks.get(latest - 10)),
                 "jaren": sorted(reeks),
                 "prijzen": [reeks[j] for j in sorted(reeks)],
             }
         )
+    # Rank municipalities and provinces by price, most expensive = 1.
+    for typ in SHOWN_TYPES:
+        group = sorted((r for r in regions if r["type"] == typ), key=lambda r: -r["prijs"])
+        for i, r in enumerate(group, 1):
+            r["rang"] = i
+            r["van"] = len(group)
     regions.sort(key=lambda r: (SHOWN_TYPES.index(r["type"]), r["naam"]))
     return latest, regions
 
 
-def render(latest: int, regions: list[dict], template: str) -> str:
-    payload = json.dumps({"jaar": latest, "regios": regions}, ensure_ascii=False)
+def render(latest: int, regions: list[dict], template: str, kaart: dict | None = None) -> str:
+    payload = json.dumps({"jaar": latest, "regios": regions, "kaart": kaart}, ensure_ascii=False)
     # Keep the JSON from closing the <script> tag early.
     payload = payload.replace("</", "<\\/")
-    return template.replace("__DATA__", payload).replace("__JAAR__", str(latest))
+    return (
+        template.replace("__DATA__", payload)
+        .replace("__JAAR__", str(latest))
+        .replace("__VORIG__", str(latest - 1))
+    )
 
 
 def main() -> int:
@@ -78,7 +90,9 @@ def main() -> int:
         return 1
     latest, regions = build_regions(records)
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(render(latest, regions, TEMPLATE.read_text(encoding="utf-8")), encoding="utf-8")
+    kaart = json.loads(MAP.read_text(encoding="utf-8")) if MAP.exists() else None
+    html = render(latest, regions, TEMPLATE.read_text(encoding="utf-8"), kaart)
+    OUT.write_text(html, encoding="utf-8")
     print(f"Built {OUT} with {len(regions)} regions for {latest}")
     return 0
 
