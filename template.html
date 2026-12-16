@@ -3,189 +3,281 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wat kost een huis in jouw gemeente?</title>
-<meta name="description" content="Zoek je gemeente en zie direct wat een huis daar gemiddeld kost, en hoe dat sinds 1995 veranderd is. Bron: CBS, __JAAR__.">
+<title>Woningmarkt NL · Wat kost een huis in jouw gemeente?</title>
+<meta name="description" content="Gemiddelde verkoopprijs van bestaande koopwoningen in alle 342 gemeenten, 1995 tot __JAAR__. Interactieve kaart, ranglijsten en trends. Bron: CBS.">
 <style>
   :root {
-    --sky: #f6eddc; --sky2: #fbf6ec; --paper: #fffaf1; --ink: #2b2118; --ink2: #5a4a3b; --muted: #8b7a68; --line: #e8dcc8;
+    --bg: #f4f5f8; --card: #ffffff; --ink: #14161c; --ink2: #3b3f4a; --muted: #6e7380; --line: #e6e8ee;
+    --accent: #3d5afe; --accent-soft: #e8ecff; --nl: #a3a8b4;
+    --up: #d9480f; --up-soft: #fff0e8; --down: #0f9d6b; --down-soft: #e6f7f0;
+    --hero1: #0f1b3d; --hero2: #23367a; --shadow: 0 1px 2px rgba(16,24,40,.04), 0 4px 16px rgba(16,24,40,.06);
+    --s0:#eef2fb; --s1:#d3def5; --s2:#a9c0ec; --s3:#7d9de0; --s4:#5677cf; --s5:#3a55b4; --s6:#253a8a;
+    --sky: #f6eddc; --sky2: #fbf6ec; --h-ink: #2b2118; --h-ink2: #5a4a3b; --h-acc: #b4472c; --h-card: #fffaf1cc; --h-line: #e8dcc8;
     --brick: #b4472c; --brick2: #8e3824; --sand: #e2c79e; --ochre: #d89a4e; --green: #2f5d50; --water: #3f6f80; --water2: #2f5867;
-    --accent: #b4472c; --win: #f3e6cc; --win-lit: #ffd57a; --frame: #fffaf1; --nl: #b9a993;
-    --m0: #f7ead2; --m1: #efd2a7; --m2: #e5b07a; --m3: #d68a55; --m4: #c0653a; --m5: #9c4427; --m6: #6e2c1a;
+    --win: #f3e6cc; --win-lit: #ffd57a; --frame: #fffaf1; --spark: #b4472c;
+    --dn2:#0f9d6b; --dn1:#7fd1b0; --mid:#eceef2; --up1:#f7b08a; --up2:#e8590c; --up3:#b23a06;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --sky: #1b2236; --sky2: #2a3150; --paper: #20202b; --ink: #f4ecdf; --ink2: #d8ccba; --muted: #a39683; --line: #363544;
+      --bg: #0d0f14; --card: #161a22; --ink: #eef0f5; --ink2: #c5c9d3; --muted: #8b91a0; --line: #252a35;
+      --accent: #7c93ff; --accent-soft: #1d2440; --nl: #6b7180;
+      --up: #ff8a4c; --up-soft: #2c1a12; --down: #3ddc97; --down-soft: #10261d;
+      --hero1: #0a1026; --hero2: #1a2760; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+      --s0:#1a2033; --s1:#1f2c55; --s2:#26397a; --s3:#30499c; --s4:#4562c0; --s5:#6886dc; --s6:#9db3f2;
+      --mid:#2a2f3b;
+      --sky: #1b2236; --sky2: #2a3150; --h-ink: #f4ecdf; --h-ink2: #c9c0b2; --h-acc: #f29a62; --h-card: #ffffff10; --h-line: #ffffff22;
       --brick: #8a3a27; --brick2: #6a2c1e; --sand: #8d7a60; --ochre: #9c6e3a; --green: #24483e; --water: #1d3a47; --water2: #152c36;
-      --accent: #f29a62; --win: #3a3340; --frame: #c9bba6; --nl: #7c7466;
-      --m0: #3a2e25; --m1: #5a3d2a; --m2: #7d4b2c; --m3: #a35a30; --m4: #c8733b; --m5: #e39a55; --m6: #f6c886;
+      --win: #3a3340; --frame: #c9bba6; --spark: #f29a62;
     }
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--paper); color: var(--ink);
-         font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
-  .nowrap { white-space: nowrap; }
-  .donker { display: none; }
-  @media (prefers-color-scheme: dark) { .licht { display: none; } .donker { display: inline; } }
-  .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font: 15px/1.55 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
   .num { font-variant-numeric: tabular-nums; }
-  a { color: var(--brick); }
+  a { color: var(--accent); }
 
-  /* Hero: sky, question, answer, canal houses, water */
-  .hero { position: relative; background: linear-gradient(var(--sky) 0%, var(--sky2) 70%); overflow: hidden; }
-  .sun { position: absolute; right: 12%; top: 48px; width: 110px; height: 110px; border-radius: 50%;
-         background: radial-gradient(circle, #ffd98a 0 55%, #ffd98a00 72%); opacity: .8; }
-  @media (prefers-color-scheme: dark) { .sun { background: radial-gradient(circle, #fff3d6 0 38%, #fff3d600 70%); opacity: .9; width: 80px; height: 80px; } }
+  /* Hero: sky, canal houses, water */
+  .hero { position: relative; overflow: hidden; color: var(--h-ink);
+          background: linear-gradient(var(--sky) 0%, var(--sky2) 80%); }
+  .sun { position: absolute; left: 47%; top: 34px; width: 100px; height: 100px; border-radius: 50%;
+         background: radial-gradient(circle, #ffd98a 0 55%, #ffd98a00 72%); opacity: .75; }
   .cloud { position: absolute; height: 22px; border-radius: 22px; background: #fff; opacity: .7; }
   .cloud::before, .cloud::after { content: ""; position: absolute; background: inherit; border-radius: 50%; }
   .cloud::before { width: 34px; height: 34px; left: 14px; top: -16px; }
   .cloud::after { width: 26px; height: 26px; left: 40px; top: -10px; }
-  @media (prefers-color-scheme: dark) { .cloud { opacity: .06; } }
-
-  .ask { position: relative; z-index: 2; max-width: 860px; margin: 0 auto; padding: 72px 24px 8px; text-align: center; }
-  .ask h1 { font-weight: 600; font-size: clamp(30px, 5.2vw, 58px); line-height: 1.15; margin: 0; letter-spacing: -.01em; }
-  .field { position: relative; display: inline-block; vertical-align: baseline; }
-  .field input { font: inherit; color: var(--accent); background: transparent; border: 0; outline: none; text-align: center;
-                 border-bottom: 3px solid var(--accent); padding: 0 4px 2px; width: 8.5em; max-width: 78vw; }
-  .field input::placeholder { color: var(--accent); opacity: .45; }
-  .field input:focus { border-bottom-style: dashed; }
-  .sugg { position: absolute; left: 50%; transform: translateX(-50%); top: calc(100% + 10px); width: min(380px, 88vw);
-          background: var(--paper); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 32px #2b211826;
-          text-align: left; display: none; z-index: 20; overflow: hidden; font: 16px/1.4 ui-sans-serif, system-ui, sans-serif; letter-spacing: 0; }
-  .sugg.on { display: block; }
-  .sugg button { display: flex; justify-content: space-between; gap: 12px; width: 100%; font: inherit; color: var(--ink);
-                 background: none; border: 0; padding: 11px 16px; cursor: pointer; text-align: left; }
-  .sugg button.act, .sugg button:hover { background: var(--sky); }
-  .sugg small { color: var(--muted); }
-
-  .answer { margin-top: 26px; min-height: 150px; }
-  .price { font-size: clamp(48px, 9vw, 96px); font-weight: 700; line-height: 1; letter-spacing: -.02em; }
-  .line { color: var(--ink2); font-size: clamp(16px, 2vw, 19px); margin-top: 12px; }
-  .line b { color: var(--ink); }
-  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 600; font-size: .92em;
-          background: #b4472c1a; color: var(--brick); }
-  .pill.down { background: #2f5d501f; color: var(--green); }
-  @media (prefers-color-scheme: dark) { .pill { background: #e39a5526; color: #f0b27a; } .pill.down { background: #7fd1b026; color: #9fe0c2; } }
-  .hint { color: var(--muted); font-size: 15px; margin-top: 8px; }
-  .hint button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-
-  .street { position: relative; z-index: 1; display: block; width: 100%; height: 190px; margin-top: 10px; }
-  @media (max-width: 600px) { .street { height: 150px; } }
+  .hero-in { position: relative; z-index: 2; max-width: 1180px; margin: 0 auto; padding: 40px 24px 8px; display: grid; gap: 28px;
+             grid-template-columns: 1.2fr 1fr; align-items: end; }
+  .eyebrow { text-transform: uppercase; letter-spacing: .12em; font-size: 12px; font-weight: 700; color: var(--h-acc); }
+  .hero h1 { font-size: clamp(28px, 4vw, 44px); line-height: 1.1; margin: 10px 0 12px; letter-spacing: -.02em; }
+  .hero p { color: var(--h-ink2); margin: 0; max-width: 46ch; }
+  .hero-stat { background: var(--h-card); border: 1px solid var(--h-line); border-radius: 18px; padding: 20px 22px;
+               backdrop-filter: blur(6px); box-shadow: var(--shadow); }
+  .hero-stat .lbl { color: var(--h-ink2); font-size: 13px; }
+  .hero-stat .big { font-size: clamp(34px, 5vw, 48px); font-weight: 700; letter-spacing: -.02em; line-height: 1.1; margin: 4px 0 8px; }
+  .hero-stat svg { width: 100%; height: 56px; display: block; margin-top: 10px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; padding: 3px 9px;
+          border-radius: 999px; background: var(--up-soft); color: var(--up); white-space: nowrap; }
+  .chip.down { background: var(--down-soft); color: var(--down); }
+  .chip.flat { background: var(--mid); color: var(--muted); }
+  .street { position: relative; z-index: 1; display: block; width: 100%; height: 190px; margin-top: 18px; }
   .water { height: 46px; background: linear-gradient(var(--water), var(--water2)); position: relative; overflow: hidden; }
   .water::before { content: ""; position: absolute; inset: 0; opacity: .35;
                    background: repeating-linear-gradient(90deg, transparent 0 40px, #ffffff55 40px 64px, transparent 64px 120px);
-                   mask: linear-gradient(transparent 30%, #000 32%, #000 38%, transparent 40%, transparent 62%, #000 64%, #000 70%, transparent 72%);
                    -webkit-mask: linear-gradient(transparent 30%, #000 32%, #000 38%, transparent 40%, transparent 62%, #000 64%, #000 70%, transparent 72%);
+                   mask: linear-gradient(transparent 30%, #000 32%, #000 38%, transparent 40%, transparent 62%, #000 64%, #000 70%, transparent 72%);
                    animation: ripple 9s linear infinite; }
   @keyframes ripple { to { transform: translateX(120px); } }
   @media (prefers-reduced-motion: reduce) { .water::before { animation: none; } }
+  @media (max-width: 600px) { .street { height: 150px; } }
 
-  /* Body */
-  main { max-width: 1060px; margin: 0 auto; padding: 44px 24px 64px; }
-  .two { display: grid; grid-template-columns: 1.25fr 1fr; gap: 28px; align-items: start; }
-  h2 { font-size: 24px; font-weight: 600; margin: 0 0 4px; }
-  .sub { color: var(--muted); margin: 0 0 14px; font-size: 15px; }
-  .panel { background: var(--paper); border: 1.5px solid var(--line); border-radius: 18px; padding: 22px 22px 18px; }
+  /* Layout */
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 64px; position: relative; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+  .kpi { padding: 16px 18px; }
+  .kpi .lbl { color: var(--muted); font-size: 12.5px; font-weight: 500; }
+  .kpi .val { font-size: 22px; font-weight: 700; letter-spacing: -.01em; margin-top: 2px; }
+  .kpi .sub { color: var(--muted); font-size: 13px; }
+  .grid2 { display: grid; grid-template-columns: 1.05fr 1fr; gap: 18px; margin-bottom: 18px; }
+  .pad { padding: 20px 22px; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  h2 { font-size: 17px; margin: 0; letter-spacing: -.01em; }
+  .hint { color: var(--muted); font-size: 13px; }
+
+  .seg { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .seg button { font: inherit; font-size: 13px; font-weight: 600; border: 0; background: transparent; color: var(--muted);
+                padding: 5px 11px; border-radius: 7px; cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+
+  /* Map */
+  .map-box { position: relative; }
+  #kaart { width: 100%; height: auto; display: block; max-height: 640px; }
+  #kaart path { stroke: var(--card); stroke-width: .35; stroke-linejoin: round; cursor: pointer; transition: opacity .15s; }
+  #kaart path:hover { stroke: var(--ink); stroke-width: 1.1; }
+  #kaart path.sel { stroke: var(--up); stroke-width: 2.2; }
+  #kaart.dim path:not(.sel):not(:hover) { opacity: .9; }
+  .legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .legend .bar { display: flex; flex: 1; height: 10px; border-radius: 6px; overflow: hidden; }
+  .legend .bar i { flex: 1; }
+  .tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--card); padding: 8px 11px;
+         border-radius: 10px; font-size: 13px; line-height: 1.35; transform: translate(-50%, calc(-100% - 12px));
+         white-space: nowrap; opacity: 0; transition: opacity .1s; z-index: 5; box-shadow: var(--shadow); }
+  .tip b { display: block; font-size: 13.5px; }
+  .tip.on { opacity: 1; }
+
+  /* Detail */
+  .search { position: relative; }
+  .search input { width: 100%; font: inherit; font-size: 15px; padding: 11px 14px 11px 38px; border-radius: 12px;
+                  border: 1px solid var(--line); background: var(--bg); color: var(--ink); outline: none; }
+  .search input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+  .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--muted); }
+  .sugg { position: absolute; left: 0; right: 0; top: calc(100% + 6px); background: var(--card); border: 1px solid var(--line);
+          border-radius: 12px; box-shadow: var(--shadow); max-height: 280px; overflow: auto; z-index: 10; display: none; }
+  .sugg.on { display: block; }
+  .sugg button { display: flex; justify-content: space-between; width: 100%; font: inherit; text-align: left; padding: 9px 14px;
+                 border: 0; background: transparent; color: var(--ink); cursor: pointer; }
+  .sugg button:hover, .sugg button.act { background: var(--accent-soft); }
+  .sugg small { color: var(--muted); }
+  .detail-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin: 18px 0 6px; }
+  .detail-name { font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+  .detail-kind { color: var(--muted); font-size: 13px; }
+  .detail-price { font-size: 36px; font-weight: 750; letter-spacing: -.02em; line-height: 1.1; }
+  .rank { text-align: right; }
+  .rank .r { font-size: 22px; font-weight: 700; }
+  .rank .of { color: var(--muted); font-size: 12.5px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; }
+  .chips .chip small { font-weight: 500; opacity: .8; }
+  .vs { color: var(--ink2); font-size: 14px; margin: 8px 0 0; }
+  .chart-box { position: relative; margin-top: 10px; }
   #grafiek { width: 100%; height: auto; display: block; overflow: visible; }
   #grafiek text { fill: var(--muted); font-size: 12px; }
-  @media (max-width: 860px) { #grafiek text { font-size: 16px; } }
+  @media (prefers-color-scheme: dark) {
+    .sun { background: radial-gradient(circle, #fff3d6 0 38%, #fff3d600 70%); opacity: .9; width: 80px; height: 80px; }
+    .cloud { opacity: .06; }
+  }
+  @media (max-width: 960px) { #grafiek text { font-size: 17px; } }
   #grafiek .gl { stroke: var(--line); }
-  .keys { display: flex; gap: 16px; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
-  .keys span::before { content: ""; display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; background: var(--c); }
-  .rel { position: relative; }
-  .tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--paper); padding: 7px 11px; border-radius: 10px;
-         font-size: 13.5px; line-height: 1.35; transform: translate(-50%, calc(-100% - 12px)); white-space: nowrap; opacity: 0; z-index: 5; }
-  .tip b { display: block; }
-  .tip.on { opacity: 1; }
-  #kaart { width: 100%; height: auto; display: block; max-height: 560px; }
-  #kaart path { stroke: var(--paper); stroke-width: .35; stroke-linejoin: round; cursor: pointer; }
-  #kaart path:hover { stroke: var(--ink); stroke-width: 1; }
-  #kaart path.sel { stroke: #fff; stroke-width: 2.6; filter: drop-shadow(0 0 2.5px #000a); }
-  .scale { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin-top: 8px; }
-  .scale .bar { display: flex; flex: 1; height: 9px; border-radius: 5px; overflow: hidden; }
-  .scale .bar i { flex: 1; }
+  .legend2 { display: flex; gap: 14px; font-size: 12.5px; color: var(--muted); }
+  .legend2 span::before { content: ""; display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 6px;
+                          vertical-align: middle; background: var(--c); }
 
-  details { margin-top: 36px; }
-  summary { cursor: pointer; font-weight: 600; color: var(--accent); list-style: none; display: inline-flex; gap: 8px; align-items: center;
-            padding: 10px 16px; border: 1.5px solid var(--line); border-radius: 999px; }
-  summary::-webkit-details-marker { display: none; }
-  summary::after { content: "▾"; } details[open] summary::after { content: "▴"; }
-  .tablewrap { margin-top: 16px; }
-  .tablewrap input { font: inherit; padding: 9px 13px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--paper);
-                     color: var(--ink); width: min(280px, 100%); margin-bottom: 8px; }
+  /* Lists */
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+  .list { list-style: none; margin: 0; padding: 0; }
+  .list li { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 7px 0;
+             border-bottom: 1px dashed var(--line); cursor: pointer; }
+  .list li:last-child { border-bottom: 0; }
+  .list li:hover .nm { color: var(--accent); }
+  .list .i { color: var(--muted); font-size: 12px; font-weight: 600; }
+  .list .nm { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .list .meter { grid-column: 2 / 4; height: 5px; border-radius: 3px; background: var(--bg); overflow: hidden; margin-top: -4px; }
+  .list .meter i { display: block; height: 100%; border-radius: 3px; }
+
+  /* Table */
+  .tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .tools input { font: inherit; font-size: 14px; padding: 7px 11px; border-radius: 10px; border: 1px solid var(--line);
+                 background: var(--bg); color: var(--ink); width: 200px; }
   table { width: 100%; border-collapse: collapse; }
-  th, td { padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: right; }
-  th:first-child, td:first-child { text-align: left; }
-  th { color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer; user-select: none; }
+  th, td { padding: 10px 8px; text-align: right; border-bottom: 1px solid var(--line); }
+  th:nth-child(-n+2), td:nth-child(-n+2) { text-align: left; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600;
+       cursor: pointer; user-select: none; white-space: nowrap; position: sticky; top: 0; background: var(--card); }
   th[aria-sort]::after { content: " ↓"; } th[aria-sort=ascending]::after { content: " ↑"; }
-  tbody tr { cursor: pointer; } tbody tr:hover td { background: var(--sky2); }
-  .up { color: var(--brick); } .down { color: var(--green); }
-  @media (prefers-color-scheme: dark) { .up { color: #f0b27a; } .down { color: #9fe0c2; } }
-  footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 40px; }
+  th[aria-sort] { color: var(--ink); }
+  tbody tr { cursor: pointer; } tbody tr:hover td { background: var(--bg); }
+  td.rk { color: var(--muted); width: 44px; }
+  .pbar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+  .pbar i { display: inline-block; height: 6px; border-radius: 3px; background: var(--s3); opacity: .7; }
+  .delta.up { color: var(--up); } .delta.down { color: var(--down); }
+  .more { display: block; margin: 14px auto 0; font: inherit; font-weight: 600; padding: 9px 18px; border-radius: 10px;
+          border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 28px; }
 
-  @media (max-width: 860px) {
-    .two { grid-template-columns: 1fr; }
-    .ask { padding-top: 48px; }
+  @media (max-width: 960px) {
+    .hero-in, .grid2, .grid3 { grid-template-columns: 1fr; }
+    .kpis { grid-template-columns: 1fr 1fr; }
+    td.hide, th.hide { display: none; }
   }
 </style>
 </head>
 <body>
 <header class="hero">
   <div class="sun"></div>
-  <div class="cloud" style="width:90px; left:8%; top:70px"></div>
-  <div class="cloud" style="width:70px; left:30%; top:30px; transform:scale(.8)"></div>
-  <div class="cloud" style="width:100px; right:24%; top:150px"></div>
-
-  <div class="ask">
-    <h1 class="serif">Wat kost een huis in
-      <span class="nowrap"><span class="field">
-        <input id="zoek" class="serif" type="text" placeholder="jouw gemeente" autocomplete="off" spellcheck="false"
-               aria-label="Gemeente" role="combobox" aria-expanded="false" aria-controls="sugg">
-        <div class="sugg" id="sugg" role="listbox"></div>
-      </span>?</span>
-    </h1>
-    <div class="answer" id="antwoord" aria-live="polite"></div>
+  <div class="cloud" style="width:90px; left:6%; top:24px"></div>
+  <div class="cloud" style="width:70px; left:42%; top:18px; transform:scale(.8)"></div>
+  <div class="cloud" style="width:100px; right:30%; top:120px"></div>
+  <div class="hero-in">
+    <div>
+      <div class="eyebrow">Woningmarkt NL · __JAAR__</div>
+      <h1>Wat kost een huis<br>in jouw gemeente?</h1>
+      <p>Gemiddelde verkoopprijs van bestaande koopwoningen in alle gemeenten van Nederland, van 1995 tot en met __JAAR__.</p>
+    </div>
+    <div class="hero-stat">
+      <div class="lbl">Gemiddeld in Nederland, __JAAR__</div>
+      <div class="big num" id="h-prijs"></div>
+      <span class="chip" id="h-d1"></span> <span class="lbl" id="h-d1-lbl"></span>
+      <svg id="h-spark" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true"></svg>
+    </div>
   </div>
-
   <svg class="street" id="straat" viewBox="0 0 1600 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
   <div class="water"></div>
 </header>
 
-<main>
-  <div class="two">
-    <section class="panel">
-      <h2 class="serif" id="g-titel">Zo veranderde de prijs</h2>
-      <p class="sub">Gemiddelde verkoopprijs per jaar, 1995–__JAAR__</p>
-      <div class="keys"><span id="k-sel" style="--c: var(--brick)"></span><span style="--c: var(--nl)">Nederland</span></div>
-      <div class="rel">
-        <svg id="grafiek" viewBox="0 0 560 330"></svg>
-        <div class="tip" id="tip2"></div>
+<main class="wrap">
+  <section class="kpis" id="kpis"></section>
+
+  <section class="grid2">
+    <div class="card pad">
+      <div class="head">
+        <h2 id="kaart-titel">Prijs per gemeente</h2>
+        <div class="seg" role="group" aria-label="Kaart toont">
+          <button data-m="prijs" aria-pressed="true">Prijs</button>
+          <button data-m="d1" aria-pressed="false">1 jaar</button>
+          <button data-m="d5" aria-pressed="false">5 jaar</button>
+        </div>
       </div>
-    </section>
-    <section class="panel">
-      <h2 class="serif">Of klik op de kaart</h2>
-      <p class="sub"><span class="licht">Hoe donkerder, hoe duurder</span><span class="donker">Hoe feller, hoe duurder</span></p>
-      <div class="rel">
-        <svg id="kaart" role="img" aria-label="Kaart van Nederland met huizenprijzen per gemeente"></svg>
+      <div class="map-box">
+        <svg id="kaart" role="img" aria-label="Kaart van Nederland per gemeente"></svg>
         <div class="tip" id="tip"></div>
       </div>
-      <div class="scale"><span id="s-lo"></span><div class="bar" id="s-bar"></div><span id="s-hi"></span></div>
-    </section>
-  </div>
-
-  <details>
-    <summary>Bekijk alle gemeenten</summary>
-    <div class="tablewrap">
-      <input id="filter" type="search" placeholder="Filter op naam…" aria-label="Filter">
-      <table>
-        <thead><tr><th data-key="naam">Gemeente</th><th data-key="prijs">Prijs __JAAR__</th><th data-key="d1">1 jaar</th><th data-key="d5">5 jaar</th></tr></thead>
-        <tbody id="tabel"></tbody>
-      </table>
+      <div class="legend"><span id="lg-lo"></span><div class="bar" id="lg-bar"></div><span id="lg-hi"></span></div>
     </div>
-  </details>
+
+    <div class="card pad">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="zoek" type="search" placeholder="Zoek een gemeente of provincie…" autocomplete="off" aria-label="Zoek regio">
+        <div class="sugg" id="sugg" role="listbox"></div>
+      </div>
+      <div class="detail-top">
+        <div>
+          <div class="detail-kind" id="d-kind"></div>
+          <div class="detail-name" id="d-naam"></div>
+          <div class="detail-price num" id="d-prijs"></div>
+        </div>
+        <div class="rank" id="d-rank"></div>
+      </div>
+      <div class="chips" id="d-chips"></div>
+      <p class="vs" id="d-vs"></p>
+      <div class="chart-box">
+        <div class="legend2"><span id="lg-sel" style="--c: var(--accent)"></span><span style="--c: var(--nl)">Nederland</span></div>
+        <svg id="grafiek" viewBox="0 0 560 360" aria-label="Prijsverloop"></svg>
+        <div class="tip" id="tip2"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid3">
+    <div class="card pad"><div class="head"><h2>Snelste stijgers</h2><span class="hint">t.o.v. __VORIG__</span></div><ul class="list" id="l-up"></ul></div>
+    <div class="card pad"><div class="head"><h2>Grootste dalers</h2><span class="hint">t.o.v. __VORIG__</span></div><ul class="list" id="l-down"></ul></div>
+    <div class="card pad"><div class="head"><h2>Provincies</h2><span class="hint">gemiddelde prijs</span></div><ul class="list" id="l-prov"></ul></div>
+  </section>
+
+  <section class="card pad">
+    <div class="head">
+      <h2>Alle gemeenten</h2>
+      <div class="tools">
+        <input id="filter" type="search" placeholder="Filter op naam…" aria-label="Filter tabel">
+      </div>
+    </div>
+    <table>
+      <thead><tr>
+        <th data-key="rang">#</th>
+        <th data-key="naam">Gemeente</th>
+        <th data-key="prijs">Prijs __JAAR__</th>
+        <th data-key="d1">1 jaar</th>
+        <th data-key="d5" class="hide">5 jaar</th>
+        <th data-key="d10" class="hide">10 jaar</th>
+      </tr></thead>
+      <tbody id="tabel"></tbody>
+    </table>
+    <button class="more" id="meer"></button>
+  </section>
 
   <footer>
-    Gemiddelde verkoopprijs van bestaande koopwoningen. Bron: <a href="https://opendata.cbs.nl/statline/#/CBS/nl/dataset/83625NED/table">CBS</a>,
-    kaart: <a href="https://www.pdok.nl/">PDOK</a>. Gemeenten in de indeling van __JAAR__.
+    Bron: <a href="https://opendata.cbs.nl/statline/#/CBS/nl/dataset/83625NED/table">CBS, tabel 83625NED</a> (bestaande koopwoningen; gemiddelde verkoopprijzen, regio)
+    · Kaart: <a href="https://www.pdok.nl/">PDOK</a>, CBS gebiedsindelingen. Gemeenten in de indeling van __JAAR__.
   </footer>
 </main>
 
@@ -195,14 +287,16 @@ const { jaar, regios, kaart } = JSON.parse(document.getElementById("data").textC
 const $ = id => document.getElementById(id);
 const nl = regios.find(r => r.type === "land");
 const gm = regios.filter(r => r.type === "gemeente");
+const pv = regios.filter(r => r.type === "provincie");
 const byCode = Object.fromEntries(regios.map(r => [r.code, r]));
-const zoekbaar = regios.filter(r => r !== nl);
-const naam = r => r.naam.replace(/ \(PV\)$/, "");
 const fmt = n => "€ " + Math.round(n).toLocaleString("nl-NL");
-const kfmt = n => n >= 1e6 ? "€ " + (n / 1e6).toLocaleString("nl-NL", { maximumFractionDigits: 1 }) + " mln" : "€ " + Math.round(n / 1000) + "k";
+const kfmt = n => n >= 1e6 ? "€ " + (n / 1e6).toLocaleString("nl-NL", { maximumFractionDigits: 2 }) + " mln" : "€ " + Math.round(n / 1000) + "k";
 const pfmt = n => n == null ? "–" : (n > 0 ? "+" : "") + n.toLocaleString("nl-NL", { maximumFractionDigits: 1 }) + "%";
+const dir = n => n == null || n === 0 ? "flat" : n > 0 ? "" : "down";
 const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const kind = r => r.type === "gemeente" ? "Gemeente" : r.type === "provincie" ? "Provincie" : "Land";
+const naam = r => r.naam.replace(/ \(PV\)$/, "");
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
 /* Canal houses, drawn once with a fixed seed so they look the same every visit */
 (function straat() {
@@ -251,135 +345,191 @@ const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
     $("straat").querySelectorAll("rect.lit").forEach(r => r.setAttribute("fill", "#ffd57a"));
 })();
 
-/* Answer */
-function antwoord(r) {
-  const verschil = Math.round((r.prijs / nl.prijs - 1) * 100);
-  const d1 = r.d1 == null ? "" : `<span class="pill ${r.d1 < 0 ? "down" : ""}">${pfmt(r.d1)}</span> in een jaar`;
-  let vs;
-  if (r === nl) vs = `gemiddeld in heel Nederland · ${d1}`;
-  else vs = (verschil === 0 ? "precies gemiddeld" : `<b>${Math.abs(verschil)}% ${verschil > 0 ? "duurder" : "goedkoper"}</b> dan gemiddeld in Nederland`) + (d1 ? ` · ${d1}` : "");
-  $("antwoord").innerHTML = `<div class="price serif num">${fmt(r.prijs)}</div><div class="line">${vs}</div>` +
-    (r === nl ? `<div class="hint">Typ hierboven je gemeente, of probeer <button data-code="${pick3()}">een willekeurige</button>.</div>` : "");
-  const b = $("antwoord").querySelector("button[data-code]");
-  if (b) b.onclick = () => kies(byCode[b.dataset.code]);
-}
-const pick3 = () => gm[Math.floor(Math.random() * gm.length)].code;
+/* Hero */
+$("h-prijs").textContent = fmt(nl.prijs);
+$("h-d1").className = "chip " + dir(nl.d1); $("h-d1").textContent = pfmt(nl.d1);
+$("h-d1-lbl").textContent = "t.o.v. " + (jaar - 1);
+(function spark() {
+  const p = nl.prijzen, mx = Math.max(...p), mn = Math.min(...p);
+  const pts = p.map((v, i) => [i / (p.length - 1) * 300, 52 - (v - mn) / (mx - mn) * 46]);
+  const d = pts.map((q, i) => (i ? "L" : "M") + q[0].toFixed(1) + "," + q[1].toFixed(1)).join("");
+  $("h-spark").innerHTML = `<defs><linearGradient id="sg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--spark)" stop-opacity=".35"/><stop offset="1" stop-color="var(--spark)" stop-opacity="0"/></linearGradient></defs>
+    <path d="${d}L300,56L0,56Z" fill="url(#sg)"/><path d="${d}" fill="none" stroke="var(--spark)" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+})();
 
-/* Chart */
-const W = 560, H = 330, P = { l: 52, r: 12, t: 10, b: 28 };
-let cs = null;
-function grafiek(r) {
+/* KPIs */
+const maxBy = (a, k) => a.reduce((x, y) => (y[k] ?? -1e9) > (x[k] ?? -1e9) ? y : x);
+const minBy = (a, k) => a.reduce((x, y) => (y[k] ?? 1e9) < (x[k] ?? 1e9) ? y : x);
+const duur = maxBy(gm, "prijs"), goed = minBy(gm, "prijs"), stijg = maxBy(gm, "d1");
+const sorted = [...gm].sort((a, b) => a.prijs - b.prijs);
+const mediaan = sorted[Math.floor(sorted.length / 2)];
+const kpi = (lbl, val, sub, code) => `<div class="card kpi"${code ? ` data-code="${code}" style="cursor:pointer"` : ""}><div class="lbl">${lbl}</div><div class="val num">${val}</div><div class="sub">${sub}</div></div>`;
+$("kpis").innerHTML =
+  kpi("Duurste gemeente", fmt(duur.prijs), esc(duur.naam), duur.code) +
+  kpi("Goedkoopste gemeente", fmt(goed.prijs), esc(goed.naam), goed.code) +
+  kpi("Sterkste stijging " + jaar, pfmt(stijg.d1), esc(stijg.naam), stijg.code) +
+  kpi("Mediaan gemeente", fmt(mediaan.prijs), "helft van de gemeenten is goedkoper", mediaan.code);
+document.querySelectorAll(".kpi[data-code]").forEach(el => el.onclick = () => kies(byCode[el.dataset.code], true));
+
+/* Map */
+const SEQ = ["--s0", "--s1", "--s2", "--s3", "--s4", "--s5", "--s6"];
+const DIV = ["--dn2", "--dn1", "--mid", "--up1", "--up2", "--up3"];
+let modus = "prijs", geselecteerd = null;
+function schaal() {
+  if (modus === "prijs") {
+    const v = gm.map(r => r.prijs).sort((a, b) => a - b);
+    const brk = [1, 2, 3, 4, 5, 6].map(i => v[Math.floor(i / 7 * v.length)]);
+    return { kleur: x => SEQ[brk.filter(b => x >= b).length], lo: kfmt(v[0]), hi: kfmt(v[v.length - 1]), stops: SEQ };
+  }
+  const brk = modus === "d1" ? [-2, 0, 5, 10, 15] : [10, 20, 30, 40, 50];
+  return { kleur: x => x == null ? "--mid" : DIV[brk.filter(b => x >= b).length], lo: pfmt(brk[0]) + " of minder", hi: pfmt(brk[brk.length - 1]) + " of meer", stops: DIV };
+}
+function tekenKaart() {
+  if (!kaart) { $("kaart").closest(".card").hidden = true; return; }
+  const [x, y, w, h] = kaart.viewBox;
+  const svg = $("kaart");
+  svg.setAttribute("viewBox", `${x} ${y} ${w} ${h}`);
+  svg.innerHTML = Object.entries(kaart.paden).map(([c, d]) => `<path d="${d}" data-code="${c}"/>`).join("");
+  kleurKaart();
+}
+function kleurKaart() {
+  if (!kaart) return;
+  const s = schaal();
+  $("kaart").querySelectorAll("path").forEach(p => {
+    const r = byCode[p.dataset.code];
+    p.style.fill = `var(${r ? s.kleur(r[modus]) : "--mid"})`;
+    p.classList.toggle("sel", !!geselecteerd && geselecteerd.code === p.dataset.code);
+  });
+  // Draw the selected municipality last so its outline is not hidden by neighbours.
+  const sel = $("kaart").querySelector("path.sel");
+  if (sel) $("kaart").appendChild(sel);
+  $("lg-bar").innerHTML = s.stops.map(c => `<i style="background:var(${c})"></i>`).join("");
+  $("lg-lo").textContent = s.lo; $("lg-hi").textContent = s.hi;
+  $("kaart-titel").textContent = modus === "prijs" ? "Prijs per gemeente" : `Prijsverandering in ${modus === "d1" ? "1 jaar" : "5 jaar"}`;
+}
+const tip = $("tip"), box = document.querySelector(".map-box");
+$("kaart").addEventListener("mousemove", e => {
+  const r = byCode[e.target.dataset?.code];
+  if (!r) { tip.classList.remove("on"); return; }
+  const b = box.getBoundingClientRect();
+  tip.style.left = (e.clientX - b.left) + "px"; tip.style.top = (e.clientY - b.top) + "px";
+  tip.innerHTML = `<b>${esc(r.naam)}</b>${fmt(r.prijs)} · ${pfmt(r.d1)} in 1 jaar`;
+  tip.classList.add("on");
+});
+$("kaart").addEventListener("mouseleave", () => tip.classList.remove("on"));
+$("kaart").addEventListener("click", e => { const r = byCode[e.target.dataset?.code]; if (r) kies(r); });
+document.querySelectorAll(".seg button").forEach(b => b.onclick = () => {
+  modus = b.dataset.m;
+  document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  kleurKaart();
+});
+
+/* Detail + chart */
+const W = 560, H = 360, P = { l: 50, r: 12, t: 10, b: 28 };
+let chartState = null;
+function tekenGrafiek(r) {
   const reeks = r === nl ? [nl] : [nl, r];
   const all = reeks.flatMap(s => s.prijzen), yrs = reeks.flatMap(s => s.jaren);
   const j0 = Math.min(...yrs), j1 = Math.max(...yrs);
-  const stap = Math.max(...all) > 800000 ? 200000 : 100000, max = Math.ceil(Math.max(...all) / stap) * stap;
+  const stap = Math.max(...all) > 800000 ? 200000 : 100000;
+  const max = Math.ceil(Math.max(...all) / stap) * stap;
   const x = j => P.l + (j - j0) / (j1 - j0) * (W - P.l - P.r);
   const y = v => H - P.b - v / max * (H - P.t - P.b);
   const pad = s => s.jaren.map((j, i) => (i ? "L" : "M") + x(j).toFixed(1) + "," + y(s.prijzen[i]).toFixed(1)).join("");
   let g = "";
   for (let v = 0; v <= max; v += stap) g += `<line class="gl" x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${P.l - 8}" y="${y(v) + 4}" text-anchor="end">${v ? v / 1000 + "k" : "0"}</text>`;
   for (let j = Math.ceil(j0 / 5) * 5; j <= j1; j += 5) g += `<text x="${x(j)}" y="${H - 6}" text-anchor="middle">${j}</text>`;
-  const hoofd = reeks.at(-1), kl = r === nl ? "var(--nl)" : "var(--brick)";
-  g += `<defs><linearGradient id="ag" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${kl}" stop-opacity=".25"/><stop offset="1" stop-color="${kl}" stop-opacity="0"/></linearGradient></defs>`;
+  const hoofd = reeks[reeks.length - 1], kleur = r === nl ? "var(--nl)" : "var(--accent)";
+  g += `<defs><linearGradient id="ag" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${kleur}" stop-opacity=".22"/><stop offset="1" stop-color="${kleur}" stop-opacity="0"/></linearGradient></defs>`;
   g += `<path d="${pad(hoofd)}L${x(hoofd.jaren.at(-1))},${y(0)}L${x(hoofd.jaren[0])},${y(0)}Z" fill="url(#ag)"/>`;
-  if (r !== nl) g += `<path d="${pad(nl)}" fill="none" stroke="var(--nl)" stroke-width="2" stroke-dasharray="5 5"/>`;
-  g += `<path d="${pad(hoofd)}" fill="none" stroke="${kl}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
-  g += `<line id="cx" y1="${P.t}" y2="${H - P.b}" stroke="var(--muted)" stroke-dasharray="2 3" opacity="0"/><circle id="cd" r="5" fill="${kl}" stroke="var(--paper)" stroke-width="2.5" opacity="0"/>`;
+  if (r !== nl) g += `<path d="${pad(nl)}" fill="none" stroke="var(--nl)" stroke-width="2" stroke-dasharray="4 4"/>`;
+  g += `<path d="${pad(hoofd)}" fill="none" stroke="${kleur}" stroke-width="2.75" stroke-linejoin="round"/>`;
+  g += `<line id="cx" y1="${P.t}" y2="${H - P.b}" stroke="var(--muted)" stroke-dasharray="2 3" opacity="0"/><circle id="cd" r="4.5" fill="${kleur}" stroke="var(--card)" stroke-width="2" opacity="0"/>`;
   $("grafiek").innerHTML = g;
-  cs = { x, y, j0, j1, hoofd };
-  $("k-sel").textContent = r === nl ? "" : naam(r); $("k-sel").hidden = r === nl;
-  $("g-titel").textContent = r === nl ? "Zo veranderde de prijs" : `Zo veranderde de prijs in ${naam(r)}`;
+  chartState = { x, y, j0, j1, hoofd };
+  $("lg-sel").textContent = r === nl ? "" : naam(r);
+  $("lg-sel").hidden = r === nl;
 }
 $("grafiek").addEventListener("mousemove", e => {
-  if (!cs) return;
-  const { x, y, j0, j1, hoofd } = cs, b = $("grafiek").getBoundingClientRect();
-  const j = Math.round(j0 + ((e.clientX - b.left) / b.width * W - P.l) / (W - P.l - P.r) * (j1 - j0));
+  if (!chartState) return;
+  const { x, y, j0, j1, hoofd } = chartState, svg = $("grafiek"), b = svg.getBoundingClientRect();
+  const sx = (e.clientX - b.left) / b.width * W;
+  const j = Math.round(j0 + (sx - P.l) / (W - P.l - P.r) * (j1 - j0));
   const i = hoofd.jaren.indexOf(j); if (i < 0) return;
   const v = hoofd.prijzen[i], n = nl.prijzen[nl.jaren.indexOf(j)];
-  for (const [id, a, val] of [["cx", "x1", x(j)], ["cx", "x2", x(j)], ["cd", "cx", x(j)], ["cd", "cy", y(v)]]) $(id).setAttribute(a, val);
-  $("cx").setAttribute("opacity", 1); $("cd").setAttribute("opacity", 1);
-  const t = $("tip2"), pb = t.parentElement.getBoundingClientRect();
-  t.style.left = (b.left - pb.left + x(j) / W * b.width) + "px"; t.style.top = (b.top - pb.top + y(v) / H * b.height) + "px";
-  t.innerHTML = `<b>${j}: ${fmt(v)}</b>${hoofd !== nl && n ? `Nederland: ${fmt(n)}` : ""}`;
+  $("cx").setAttribute("x1", x(j)); $("cx").setAttribute("x2", x(j)); $("cx").setAttribute("opacity", 1);
+  $("cd").setAttribute("cx", x(j)); $("cd").setAttribute("cy", y(v)); $("cd").setAttribute("opacity", 1);
+  const t = $("tip2"), cb = document.querySelector(".chart-box").getBoundingClientRect();
+  t.style.left = (b.left - cb.left + x(j) / W * b.width) + "px"; t.style.top = (b.top - cb.top + y(v) / H * b.height) + "px";
+  t.innerHTML = `<b>${j}</b>${hoofd === nl ? "" : esc(naam(hoofd)) + ": "}${fmt(v)}${hoofd !== nl && n ? `<br>Nederland: ${fmt(n)}` : ""}`;
   t.classList.add("on");
 });
 $("grafiek").addEventListener("mouseleave", () => { $("tip2").classList.remove("on"); $("cx")?.setAttribute("opacity", 0); $("cd")?.setAttribute("opacity", 0); });
 
-/* Map */
-const STOPS = ["--m0", "--m1", "--m2", "--m3", "--m4", "--m5", "--m6"];
-const sortedP = gm.map(r => r.prijs).sort((a, b) => a - b);
-const breaks = [1, 2, 3, 4, 5, 6].map(i => sortedP[Math.floor(i / 7 * sortedP.length)]);
-const klas = v => STOPS[breaks.filter(b => v >= b).length];
-function tekenKaart() {
-  if (!kaart) { $("kaart").closest(".panel").hidden = true; return; }
-  const [vx, vy, vw, vh] = kaart.viewBox;
-  $("kaart").setAttribute("viewBox", `${vx} ${vy} ${vw} ${vh}`);
-  $("kaart").innerHTML = Object.entries(kaart.paden).map(([c, d]) =>
-    `<path d="${d}" data-code="${c}" style="fill:var(${byCode[c] ? klas(byCode[c].prijs) : "--m0"})"/>`).join("");
-  $("s-bar").innerHTML = STOPS.map(c => `<i style="background:var(${c})"></i>`).join("");
-  $("s-lo").textContent = kfmt(sortedP[0]); $("s-hi").textContent = kfmt(sortedP.at(-1));
-}
-function markeer(r) {
-  $("kaart").querySelectorAll("path.sel").forEach(p => p.classList.remove("sel"));
-  const p = r && $("kaart").querySelector(`path[data-code="${r.code}"]`);
-  if (p) { p.classList.add("sel"); $("kaart").appendChild(p); }
-}
-const tip = $("tip");
-$("kaart").addEventListener("mousemove", e => {
-  const r = byCode[e.target.dataset?.code]; if (!r) { tip.classList.remove("on"); return; }
-  const b = tip.parentElement.getBoundingClientRect();
-  tip.style.left = (e.clientX - b.left) + "px"; tip.style.top = (e.clientY - b.top) + "px";
-  tip.innerHTML = `<b>${esc(r.naam)}</b>${fmt(r.prijs)}`; tip.classList.add("on");
-});
-$("kaart").addEventListener("mouseleave", () => tip.classList.remove("on"));
-$("kaart").addEventListener("click", e => { const r = byCode[e.target.dataset?.code]; if (r) { kies(r); scrollTo({ top: 0, behavior: "smooth" }); } });
-
-/* Pick a region */
-function kies(r) {
-  antwoord(r); grafiek(r); markeer(r === nl ? null : r);
+function kies(r, scroll) {
+  geselecteerd = r === nl ? null : r;
+  $("d-kind").textContent = kind(r);
+  $("d-naam").textContent = naam(r);
+  $("d-prijs").textContent = fmt(r.prijs);
+  $("d-rank").innerHTML = r.rang && r !== nl ? `<div class="r num">#${r.rang}</div><div class="of">duurste van ${r.van} ${r.type === "gemeente" ? "gemeenten" : "provincies"}</div>` : "";
+  $("d-chips").innerHTML = [["1 jaar", r.d1], ["5 jaar", r.d5], ["10 jaar", r.d10]]
+    .map(([l, v]) => `<span class="chip ${dir(v)}">${pfmt(v)} <small>${l}</small></span>`).join("");
+  if (r === nl) $("d-vs").textContent = "Kies een gemeente op de kaart of zoek hierboven om te vergelijken.";
+  else {
+    const verschil = Math.round((r.prijs / nl.prijs - 1) * 100);
+    $("d-vs").innerHTML = verschil === 0 ? "Precies het landelijk gemiddelde." :
+      `<b>${Math.abs(verschil)}% ${verschil > 0 ? "duurder" : "goedkoper"}</b> dan gemiddeld in Nederland (${fmt(Math.abs(r.prijs - nl.prijs))} ${verschil > 0 ? "meer" : "minder"}).`;
+  }
+  tekenGrafiek(r);
+  kleurKaart();
   $("zoek").value = r === nl ? "" : naam(r);
-  fitInput();
   history.replaceState(null, "", r === nl ? location.pathname : "#" + encodeURIComponent(naam(r)));
+  if (scroll) $("zoek").closest(".card").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
-/* Search */
+/* Search with suggestions */
 const zoek = $("zoek"), sugg = $("sugg");
-let hits = [], act = -1;
-const meet = document.createElement("canvas").getContext("2d");
-function fitInput() {
-  // Size the inline field to its text so the "?" sits right after the place name.
-  const cs = getComputedStyle(zoek);
-  meet.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-  const w = meet.measureText(zoek.value || zoek.placeholder).width;
-  zoek.style.width = Math.min(Math.max(w + 16, 120), innerWidth * .8) + "px";
-}
-addEventListener("resize", fitInput);
-function toon() {
-  const q = norm(zoek.value.trim()); fitInput();
-  if (!q) { sugg.classList.remove("on"); zoek.setAttribute("aria-expanded", "false"); return; }
-  hits = zoekbaar.filter(r => norm(naam(r)).includes(q))
-    .sort((a, b) => norm(naam(a)).indexOf(q) - norm(naam(b)).indexOf(q) || naam(a).localeCompare(naam(b), "nl")).slice(0, 7);
+let act = -1;
+const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+function toonSugg() {
+  const q = norm(zoek.value.trim());
+  if (!q) { sugg.classList.remove("on"); return; }
+  const hits = regios.filter(r => r !== nl && norm(naam(r)).includes(q))
+    .sort((a, b) => norm(naam(a)).indexOf(q) - norm(naam(b)).indexOf(q) || a.naam.localeCompare(b.naam, "nl")).slice(0, 8);
   act = hits.length ? 0 : -1;
-  sugg.innerHTML = hits.length ? hits.map((r, i) => `<button role="option" data-i="${i}" class="${i ? "" : "act"}"><span>${esc(naam(r))}${r.type === "provincie" ? " <small>provincie</small>" : ""}</span><small class="num">${fmt(r.prijs)}</small></button>`).join("")
-    : `<button disabled><small>Geen gemeente gevonden</small></button>`;
-  sugg.classList.add("on"); zoek.setAttribute("aria-expanded", "true");
+  sugg.innerHTML = hits.map((r, i) => `<button role="option" data-code="${r.code}" class="${i ? "" : "act"}"><span>${esc(naam(r))} <small>${kind(r).toLowerCase()}</small></span><small class="num">${fmt(r.prijs)}</small></button>`).join("")
+    || `<button disabled><small>Geen resultaten</small></button>`;
+  sugg.classList.add("on");
 }
-function kiesHit(i) { if (hits[i]) { kies(hits[i]); sugg.classList.remove("on"); zoek.blur(); } }
-zoek.addEventListener("input", toon);
-zoek.addEventListener("focus", () => { if (zoek.value) zoek.select(); });
+zoek.addEventListener("input", toonSugg);
 zoek.addEventListener("keydown", e => {
+  const items = [...sugg.querySelectorAll("button[data-code]")];
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-    e.preventDefault(); if (!hits.length) return;
-    act = (act + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length;
-    sugg.querySelectorAll("button").forEach((b, i) => b.classList.toggle("act", i === act));
-  } else if (e.key === "Enter") kiesHit(act);
+    e.preventDefault(); if (!items.length) return;
+    act = (act + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+    items.forEach((b, i) => b.classList.toggle("act", i === act));
+  } else if (e.key === "Enter" && items[act]) { kies(byCode[items[act].dataset.code]); sugg.classList.remove("on"); zoek.blur(); }
   else if (e.key === "Escape") sugg.classList.remove("on");
 });
-sugg.addEventListener("mousedown", e => { const b = e.target.closest("button[data-i]"); if (b) { e.preventDefault(); kiesHit(+b.dataset.i); } });
-zoek.addEventListener("blur", () => setTimeout(() => sugg.classList.remove("on"), 120));
+sugg.addEventListener("mousedown", e => { const b = e.target.closest("button[data-code]"); if (b) { e.preventDefault(); kies(byCode[b.dataset.code]); sugg.classList.remove("on"); } });
+zoek.addEventListener("blur", () => setTimeout(() => sugg.classList.remove("on"), 100));
 
-/* Table (folded away) */
-let sleutel = "prijs", omlaag = true;
+/* Lists */
+function lijst(el, items, waarde, label, kleur, max) {
+  $(el).innerHTML = items.map((r, i) => `<li data-code="${r.code}"><span class="i">${i + 1}</span><span class="nm">${esc(naam(r))}</span><span class="num" style="color:${kleur}">${label(r)}</span><span class="meter"><i style="width:${Math.max(3, Math.abs(waarde(r)) / max * 100)}%;background:${kleur}"></i></span></li>`).join("");
+  $(el).onclick = e => { const li = e.target.closest("li"); if (li) kies(byCode[li.dataset.code], true); };
+}
+const metD1 = gm.filter(r => r.d1 != null);
+const ups = [...metD1].sort((a, b) => b.d1 - a.d1).slice(0, 8);
+const downs = [...metD1].sort((a, b) => a.d1 - b.d1).slice(0, 8);
+lijst("l-up", ups, r => r.d1, r => pfmt(r.d1), "var(--up)", Math.max(...ups.map(r => Math.abs(r.d1))));
+lijst("l-down", downs, r => r.d1, r => pfmt(r.d1), downs[0].d1 < 0 ? "var(--down)" : "var(--muted)", Math.max(...downs.map(r => Math.abs(r.d1)), 1));
+const pvs = [...pv].sort((a, b) => b.prijs - a.prijs);
+lijst("l-prov", pvs.slice(0, 8), r => r.prijs, r => kfmt(r.prijs), "var(--accent)", pvs[0].prijs);
+
+/* Table */
+let sleutel = "prijs", omlaag = true, limiet = 25;
+const maxPrijs = Math.max(...gm.map(r => r.prijs));
 function tabel() {
   const q = norm($("filter").value.trim());
   const rijen = gm.filter(r => !q || norm(r.naam).includes(q)).sort((a, b) => {
@@ -388,19 +538,32 @@ function tabel() {
     const c = typeof va === "string" ? va.localeCompare(vb, "nl") : va - vb;
     return omlaag ? -c : c;
   });
-  const cel = v => `<td class="num ${v > 0 ? "up" : v < 0 ? "down" : ""}">${pfmt(v)}</td>`;
-  $("tabel").innerHTML = rijen.map(r => `<tr data-code="${r.code}"><td>${esc(r.naam)}</td><td class="num">${fmt(r.prijs)}</td>${cel(r.d1)}${cel(r.d5)}</tr>`).join("");
-  document.querySelectorAll("th").forEach(th => th.dataset.key === sleutel ? th.setAttribute("aria-sort", omlaag ? "descending" : "ascending") : th.removeAttribute("aria-sort"));
+  const cel = v => `<td class="num delta ${v == null ? "" : v > 0 ? "up" : v < 0 ? "down" : ""}">${pfmt(v)}</td>`;
+  $("tabel").innerHTML = rijen.slice(0, limiet).map(r =>
+    `<tr data-code="${r.code}"><td class="rk num">${r.rang}</td><td>${esc(r.naam)}</td>` +
+    `<td class="num"><span class="pbar"><i style="width:${Math.round(r.prijs / maxPrijs * 90)}px"></i>${fmt(r.prijs)}</span></td>` +
+    cel(r.d1) + cel(r.d5).replace("<td", '<td class="hide"').replace('class="hide" class="', 'class="hide ') + cel(r.d10).replace("<td", '<td class="hide"').replace('class="hide" class="', 'class="hide ') + "</tr>").join("");
+  const rest = rijen.length - limiet;
+  $("meer").hidden = rest <= 0;
+  $("meer").textContent = `Toon alle ${rijen.length} gemeenten`;
+  document.querySelectorAll("th").forEach(th => {
+    if (th.dataset.key === sleutel) th.setAttribute("aria-sort", omlaag ? "descending" : "ascending"); else th.removeAttribute("aria-sort");
+  });
 }
 document.querySelectorAll("th").forEach(th => th.onclick = () => {
-  omlaag = th.dataset.key === sleutel ? !omlaag : th.dataset.key !== "naam"; sleutel = th.dataset.key; tabel();
+  const k = th.dataset.key;
+  omlaag = k === sleutel ? !omlaag : !(k === "naam" || k === "rang");
+  sleutel = k; tabel();
 });
-$("filter").addEventListener("input", tabel);
-$("tabel").onclick = e => { const tr = e.target.closest("tr"); if (tr) { kies(byCode[tr.dataset.code]); scrollTo({ top: 0, behavior: "smooth" }); } };
+$("filter").addEventListener("input", () => { limiet = 25; tabel(); });
+$("meer").onclick = () => { limiet = Infinity; tabel(); };
+$("tabel").onclick = e => { const tr = e.target.closest("tr"); if (tr) kies(byCode[tr.dataset.code], true); };
 
-tekenKaart(); tabel();
-const start = norm(decodeURIComponent(location.hash.slice(1)));
-kies(zoekbaar.find(r => norm(naam(r)) === start) || nl);
+/* Init */
+tekenKaart();
+tabel();
+const start = decodeURIComponent(location.hash.slice(1)).toLowerCase();
+kies(regios.find(r => r !== nl && naam(r).toLowerCase() === start) || nl);
 </script>
 </body>
 </html>
