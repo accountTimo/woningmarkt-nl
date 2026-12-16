@@ -88,14 +88,16 @@ def kop(titel: str, beschrijving: str, url: str) -> str:
     )
 
 
-def gemeente_pagina(r: dict, nl: dict, jaar: int, vorige: dict | None, volgende: dict | None) -> str:
+def gemeente_pagina(r: dict, nl: dict, jaar: int, vorige: dict | None, volgende: dict | None, map_: str = "gemeente") -> str:
     naam = schone_naam(r["naam"])
-    url = f"{BASE}gemeente/{slug(r['naam'])}/"
+    url = f"{BASE}{map_}/{slug(r['naam'])}/"
+    soort = "gemeenten" if map_ == "gemeente" else "provincies"
+    kopnaam = naam if map_ == "gemeente" else f"provincie {naam}"
     vs = (r["prijs"] / nl["prijs"] - 1) * 100
-    titel = f"Huizenprijs {naam} {jaar}: gemiddeld {euro(r['prijs'])} | Woningmarkt NL"
+    titel = f"Huizenprijs {kopnaam} {jaar}: gemiddeld {euro(r['prijs'])} | Woningmarkt NL"
     beschr = (
         f"Een koopwoning in {naam} kostte in {jaar} gemiddeld {euro(r['prijs'])}, {pct(r['d1'])} in een jaar. "
-        f"Nummer {r['rang']} van {r['van']} gemeenten. Met prijsverloop sinds {r['jaren'][0]} en huurlasten. Bron: CBS."
+        f"Nummer {r['rang']} van {r['van']} {soort}. Met prijsverloop sinds {r['jaren'][0]} en huurlasten. Bron: CBS."
     )
     kl = lambda v: "" if v is None else ("up" if v > 0 else "down")
     nl_prijzen = [nl["prijzen"][nl["jaren"].index(j)] for j in r["jaren"]]
@@ -115,11 +117,11 @@ def gemeente_pagina(r: dict, nl: dict, jaar: int, vorige: dict | None, volgende:
     return (
         kop(titel, beschr, url)
         + f'<div class="top"><a href="../../">Woningmarkt NL</a> · {jaar}</div>'
-        + f"<h1>Huizenprijs {html.escape(naam)}</h1>"
+        + f"<h1>Huizenprijs {html.escape(kopnaam)}</h1>"
         + f'<div class="prijs">{euro(r["prijs"])}</div>'
         + f"<p>Een bestaande koopwoning in <b>{html.escape(naam)}</b> werd in {jaar} gemiddeld verkocht voor {euro(r['prijs'])}. "
         + f"Dat is {abs(vs):.0f}% {'duurder' if vs >= 0 else 'goedkoper'} dan gemiddeld in Nederland ({euro(nl['prijs'])}). "
-        + f"{html.escape(naam)} staat op plek <b>{r['rang']}</b> van de {r['van']} duurste gemeenten.</p>"
+        + f"{html.escape(naam)} staat op plek <b>{r['rang']}</b> van de {r['van']} duurste {soort}.</p>"
         + '<div class="stats">'
         + "".join(
             f'<div><b class="{kl(v)}">{pct(v)}</b><span>{lbl}</span></div>'
@@ -132,13 +134,13 @@ def gemeente_pagina(r: dict, nl: dict, jaar: int, vorige: dict | None, volgende:
         + "</div>"
         + huur
         + f'<p><a class="knop" href="../../#{quote(r["naam"])}">Bekijk {html.escape(naam)} op de kaart →</a></p>'
-        + f'<div class="buren">{buur(vorige, "←")}<a href="../">Alle gemeenten</a>{buur(volgende, "→")}</div>'
+        + f'<div class="buren">{buur(vorige, "←")}<a href="../../gemeente/">Alle {soort}</a>{buur(volgende, "→")}</div>'
         + '<footer>Bron: CBS (tabellen 83625NED en 85950NED). Wordt elke week automatisch bijgewerkt.</footer>'
         + "</main></body></html>"
     )
 
 
-def overzicht(gm: list[dict], jaar: int) -> str:
+def overzicht(gm: list[dict], pv: list[dict], jaar: int) -> str:
     url = f"{BASE}gemeente/"
     items = "".join(
         f'<li><a href="{slug(r["naam"])}/">{html.escape(schone_naam(r["naam"]))}</a> {euro(r["prijs"])}</li>'
@@ -149,7 +151,12 @@ def overzicht(gm: list[dict], jaar: int) -> str:
             f"De gemiddelde huizenprijs van alle {len(gm)} gemeenten in Nederland in {jaar}. Bron: CBS.", url)
         + f'<div class="top"><a href="../">Woningmarkt NL</a> · {jaar}</div>'
         + f"<h1>Huizenprijzen per gemeente</h1><p>Gemiddelde verkoopprijs van bestaande koopwoningen in {jaar}, alle {len(gm)} gemeenten.</p>"
-        + f'<ul class="alle">{items}</ul></main></body></html>'
+        + "<h2>Provincies</h2><ul class=\"alle\">"
+        + "".join(
+            f'<li><a href="../provincie/{slug(r["naam"])}/">{html.escape(schone_naam(r["naam"]))}</a> {euro(r["prijs"])}</li>'
+            for r in sorted(pv, key=lambda r: slug(r["naam"]))
+        )
+        + f'</ul><h2>Gemeenten</h2><ul class="alle">{items}</ul></main></body></html>'
     )
 
 
@@ -162,9 +169,14 @@ def bestanden(regions: list[dict], jaar: int, teller: str = "") -> dict[str, str
         out[f"gemeente/{slug(r['naam'])}/index.html"] = gemeente_pagina(
             r, nl, jaar, gm[i - 1] if i else None, gm[i + 1] if i + 1 < len(gm) else None
         )
-    out["gemeente/index.html"] = overzicht(gm, jaar)
+    pv = sorted((r for r in regions if r["type"] == "provincie"), key=lambda r: r["rang"])
+    for i, r in enumerate(pv):
+        out[f"provincie/{slug(r['naam'])}/index.html"] = gemeente_pagina(
+            r, nl, jaar, pv[i - 1] if i else None, pv[i + 1] if i + 1 < len(pv) else None, "provincie"
+        )
+    out["gemeente/index.html"] = overzicht(gm, pv, jaar)
     out = {k: v.replace("__TELLER__", teller) for k, v in out.items()}
-    urls = [BASE, f"{BASE}gemeente/"] + [f"{BASE}gemeente/{slug(r['naam'])}/" for r in gm]
+    urls = [BASE, f"{BASE}gemeente/"] + [f"{BASE}gemeente/{slug(r['naam'])}/" for r in gm] + [f"{BASE}provincie/{slug(r['naam'])}/" for r in pv]
     out["sitemap.xml"] = (
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + "".join(f"<url><loc>{u}</loc></url>\n" for u in urls)

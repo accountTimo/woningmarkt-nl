@@ -218,6 +218,16 @@ __TELLER__
   .seg button { white-space: nowrap; }
   @media (max-width: 600px) { .grid2 .head { flex-wrap: wrap; gap: 10px; } .seg { width: 100%; display: flex; } .seg button { flex: 1; padding-left: 4px; padding-right: 4px; font-size: 13px; } }
   .calc { margin-bottom: 18px; }
+  .vergelijk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; color: var(--ink2); }
+  .vergelijk:has(#verg:disabled) { display: none; }
+  .vergelijk input { flex: 1; min-width: 160px; font: inherit; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .vergelijk button { font: inherit; font-size: 18px; line-height: 1; padding: 6px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .verg-uit { flex-basis: 100%; }
+  .verg-uit:empty { display: none; }
+  .verg-tab { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 4px; }
+  .verg-tab td, .verg-tab th { padding: 7px 6px; border-bottom: 1px solid var(--line); text-align: right; position: static; background: none; cursor: default; }
+  .verg-tab th:first-child, .verg-tab td:first-child { text-align: left; color: var(--muted); font-weight: 500; }
+  .verg-tab th { text-transform: none; letter-spacing: 0; font-size: 13px; }
   .calc-in { display: grid; grid-template-columns: 220px 220px 1fr; gap: 16px; align-items: end; }
   .calc label { display: grid; gap: 6px; font-size: 13px; color: var(--ink2); font-weight: 600; }
   .euro { position: relative; }
@@ -273,7 +283,7 @@ __TELLER__
       <div class="calc-out" id="c-out"><span class="hint">Vul je inkomen in en de kaart laat zien waar een gemiddeld huis binnen bereik is.</span></div>
     </div>
     <div class="calc-tips" id="c-tips"></div>
-    <p class="hint calc-note">We rekenen met een hypotheek van ongeveer 4,7 × je bruto jaarinkomen. Kosten koper (circa 4%) betaal je zelf. Je echte maximum hangt af van rente, leeftijd, schulden en energielabel; een hypotheekadviseur rekent het precies uit.</p>
+    <p class="hint calc-note">We rekenen met de Nibud-woonquote van 2026 bij 5% toetsrente en 30 jaar annuïtair; een tweede inkomen telt volledig mee. Zet je de rente 10 jaar of langer vast, of ben je alleenstaand, dan mag je vaak iets meer lenen. Kosten koper (circa 4%) betaal je zelf. Je echte maximum hangt af van rente, leeftijd, schulden en energielabel; een hypotheekadviseur rekent het precies uit.</p>
   </section>
 
   <section class="grid2">
@@ -312,8 +322,15 @@ __TELLER__
       <div class="chips" id="d-chips"></div>
       <p class="vs" id="d-vs"></p>
       <div class="huurregel" id="d-huur"></div>
+      <div class="vergelijk" id="d-verg">
+        <label for="verg">Vergelijk met</label>
+        <input id="verg" list="verg-lijst" placeholder="andere gemeente…" autocomplete="off">
+        <datalist id="verg-lijst"></datalist>
+        <button id="verg-weg" hidden aria-label="Vergelijking weghalen">×</button>
+        <div class="verg-uit" id="verg-uit"></div>
+      </div>
       <div class="chart-box">
-        <div class="legend2"><span id="lg-sel" style="--c: var(--accent)"></span><span style="--c: var(--nl)">Nederland</span></div>
+        <div class="legend2"><span id="lg-sel" style="--c: var(--accent)"></span><span id="lg-verg" style="--c: var(--t4)" hidden></span><span style="--c: var(--nl)">Nederland</span></div>
         <svg id="grafiek" viewBox="0 0 560 360" aria-label="Prijsverloop"></svg>
         <div class="tip" id="tip2"></div>
       </div>
@@ -537,12 +554,20 @@ function reken() {
     if (modus === "betaal") zetModus("prijs");
     return;
   }
-  const hyp = ink * 4.7;
+  // Nibud 2026 woonquote at 5% toetsrente (interpolated), 30-year annuity factor 186.2816.
+  const WQ = [[30000, 21.6], [31000, 22.7], [35000, 24.6], [60000, 24.6], [65000, 24.7], [70000, 25.3], [75000, 26.4],
+              [80000, 27.2], [90000, 27.6], [100000, 28.0], [110000, 28.5], [125000, 29.2]];
+  const k = WQ.findIndex(([i]) => i >= ink);
+  const wq = k === 0 ? WQ[0][1] : k < 0 ? WQ.at(-1)[1] :
+    WQ[k - 1][1] + (WQ[k][1] - WQ[k - 1][1]) * (ink - WQ[k - 1][0]) / (WQ[k][0] - WQ[k - 1][0]);
+  const maand = ink * wq / 100 / 12;
+  const hyp = maand * 186.2816;
   // Price plus ~4% buyer's costs must fit in mortgage + own money.
   const budget = Math.round((hyp + eigen) / 1.04 / 1000) * 1000;
   gm.forEach(r => r.betaal = r.prijs <= budget ? 0 : r.prijs <= budget * 1.1 ? 1 : 2);
   const ok = gm.filter(r => r.betaal === 0).sort((a, b) => b.prijs - a.prijs);
   $("c-out").innerHTML = `<b class="big2 num">tot ongeveer ${fmt(budget)}</b>` +
+    `<span class="hint">Hypotheek tot ca. ${fmt(Math.round(hyp / 1000) * 1000)}, bruto maandlast zo'n ${fmt(Math.round(maand / 10) * 10)} (woonquote ${wq.toLocaleString("nl-NL", { maximumFractionDigits: 1 })}%).</span><br>` +
     (ok.length ? `Een gemiddeld huis past in <b>${ok.length}</b> van de ${gm.length} gemeenten (groen op de kaart).`
                : `Een gemiddeld huis is nergens binnen bereik; de goedkoopste gemeente is ${esc(gm.reduce((a, b) => a.prijs < b.prijs ? a : b).naam)}.`) +
     (eigen < 0.04 * budget ? ` <span class="hint">Let op: voor kosten koper heb je zo'n ${fmt(Math.round(budget * 0.04 / 1000) * 1000)} eigen geld nodig.</span>` : "");
@@ -559,7 +584,8 @@ $("c-tips").onclick = e => { const b = e.target.closest("button"); if (b) kies(b
 const W = 560, H = 360, P = { l: 50, r: 12, t: 10, b: 28 };
 let chartState = null;
 function tekenGrafiek(r) {
-  const reeks = r === nl ? [nl] : [nl, r];
+  const v2 = r !== nl && vergelijk && vergelijk !== r ? vergelijk : null;
+  const reeks = r === nl ? [nl] : v2 ? [nl, v2, r] : [nl, r];
   const all = reeks.flatMap(s => s.prijzen), yrs = reeks.flatMap(s => s.jaren);
   const j0 = Math.min(...yrs), j1 = Math.max(...yrs);
   const stap = Math.max(...all) > 800000 ? 200000 : 100000;
@@ -574,16 +600,18 @@ function tekenGrafiek(r) {
   g += `<defs><linearGradient id="ag" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${kleur}" stop-opacity=".22"/><stop offset="1" stop-color="${kleur}" stop-opacity="0"/></linearGradient></defs>`;
   g += `<path d="${pad(hoofd)}L${x(hoofd.jaren.at(-1))},${y(0)}L${x(hoofd.jaren[0])},${y(0)}Z" fill="url(#ag)"/>`;
   if (r !== nl) g += `<path d="${pad(nl)}" fill="none" stroke="var(--nl)" stroke-width="2" stroke-dasharray="4 4"/>`;
+  if (v2) g += `<path d="${pad(v2)}" fill="none" stroke="var(--t4)" stroke-width="2.75" stroke-linejoin="round"/>`;
   g += `<path d="${pad(hoofd)}" fill="none" stroke="${kleur}" stroke-width="2.75" stroke-linejoin="round"/>`;
   g += `<line id="cx" y1="${P.t}" y2="${H - P.b}" stroke="var(--muted)" stroke-dasharray="2 3" opacity="0"/><circle id="cd" r="4.5" fill="${kleur}" stroke="var(--card)" stroke-width="2" opacity="0"/>`;
   $("grafiek").innerHTML = g;
-  chartState = { x, y, j0, j1, hoofd };
+  chartState = { x, y, j0, j1, hoofd, v2 };
+  $("lg-verg").hidden = !v2; $("lg-verg").textContent = v2 ? naam(v2) : "";
   $("lg-sel").textContent = r === nl ? "" : naam(r);
   $("lg-sel").hidden = r === nl;
 }
 $("grafiek").addEventListener("mousemove", e => {
   if (!chartState) return;
-  const { x, y, j0, j1, hoofd } = chartState, svg = $("grafiek"), b = svg.getBoundingClientRect();
+  const { x, y, j0, j1, hoofd, v2 } = chartState, svg = $("grafiek"), b = svg.getBoundingClientRect();
   const sx = (e.clientX - b.left) / b.width * W;
   const j = Math.round(j0 + (sx - P.l) / (W - P.l - P.r) * (j1 - j0));
   const i = hoofd.jaren.indexOf(j); if (i < 0) return;
@@ -592,10 +620,34 @@ $("grafiek").addEventListener("mousemove", e => {
   $("cd").setAttribute("cx", x(j)); $("cd").setAttribute("cy", y(v)); $("cd").setAttribute("opacity", 1);
   const t = $("tip2"), cb = document.querySelector(".chart-box").getBoundingClientRect();
   t.style.left = (b.left - cb.left + x(j) / W * b.width) + "px"; t.style.top = (b.top - cb.top + y(v) / H * b.height) + "px";
-  t.innerHTML = `<b>${j}</b>${hoofd === nl ? "" : esc(naam(hoofd)) + ": "}${fmt(v)}${hoofd !== nl && n ? `<br>Nederland: ${fmt(n)}` : ""}`;
+  t.innerHTML = `<b>${j}</b>${hoofd === nl ? "" : esc(naam(hoofd)) + ": "}${fmt(v)}${v2 && v2.jaren.includes(j) ? `<br>${esc(naam(v2))}: ${fmt(v2.prijzen[v2.jaren.indexOf(j)])}` : ""}${hoofd !== nl && n ? `<br>Nederland: ${fmt(n)}` : ""}`;
   t.classList.add("on");
 });
 $("grafiek").addEventListener("mouseleave", () => { $("tip2").classList.remove("on"); $("cx")?.setAttribute("opacity", 0); $("cd")?.setAttribute("opacity", 0); });
+
+/* Compare two regions */
+let vergelijk = null;
+const opNaam = t => regios.find(r => r !== nl && naam(r).toLowerCase() === t.trim().toLowerCase());
+$("verg-lijst").innerHTML = regios.filter(r => r !== nl).map(r => `<option value="${esc(naam(r))}">`).join("");
+function toonVergelijk(r) {
+  const b = vergelijk;
+  $("verg").value = b ? naam(b) : "";
+  $("verg-weg").hidden = !b;
+  if (!b) { $("verg-uit").innerHTML = ""; return; }
+  const rij = (lbl, f) => `<tr><td>${lbl}</td><td class="num">${f(r)}</td><td class="num">${f(b)}</td></tr>`;
+  const verschil = Math.round((b.prijs / r.prijs - 1) * 100);
+  $("verg-uit").innerHTML = `<table class="verg-tab"><tr><th></th><th>${esc(naam(r))}</th><th style="color:var(--t4)">${esc(naam(b))}</th></tr>` +
+    rij("Gemiddelde prijs", x => fmt(x.prijs)) + rij("1 jaar", x => pfmt(x.d1)) + rij("5 jaar", x => pfmt(x.d5)) + rij("10 jaar", x => pfmt(x.d10)) +
+    rij("Huur per maand", x => x.lasten?.huurder != null ? fmt(x.lasten.huurder) : "–") +
+    (r.type === b.type && r.rang ? rij("Plek (duurste)", x => "#" + x.rang) : "") + `</table>` +
+    `<p class="hint" style="margin:8px 0 0">${verschil === 0 ? `Een huis in ${esc(naam(b))} is gemiddeld <b>ongeveer even duur</b> (${fmt(Math.abs(b.prijs - r.prijs))} verschil).` :
+      `Een huis in ${esc(naam(b))} is gemiddeld <b>${Math.abs(verschil)}% ${verschil > 0 ? "duurder" : "goedkoper"}</b> (${fmt(Math.abs(b.prijs - r.prijs))}).`}</p>`;
+}
+$("verg").addEventListener("change", () => {
+  const b = opNaam($("verg").value);
+  if (b && b !== geselecteerd) { vergelijk = b; kies(geselecteerd || nl); }
+});
+$("verg-weg").onclick = () => { vergelijk = null; kies(geselecteerd || nl); };
 
 function kies(r, scroll) {
   geselecteerd = r === nl ? null : r;
@@ -615,11 +667,14 @@ function kies(r, scroll) {
   $("d-huur").innerHTML = lh == null ? "" :
     `<span>Huren:</span><b class="num">${fmt(lh)}</b><span>per maand gemiddeld, ${r.lasten.corporatie != null ? `corporatie ${fmt(r.lasten.corporatie)}` : ""}</span>` +
     `<a href="#voorraad">wat betekent dit?</a>`;
+  if (vergelijk === r) vergelijk = null;
+  $("verg").disabled = r === nl;
+  toonVergelijk(r);
   tekenGrafiek(r);
   voorraad(r);
   kleurKaart();
   $("zoek").value = r === nl ? "" : naam(r);
-  history.replaceState(null, "", r === nl ? location.pathname : "#" + encodeURIComponent(naam(r)));
+  history.replaceState(null, "", r === nl ? location.pathname : "#" + encodeURIComponent(naam(r)) + (vergelijk ? "~" + encodeURIComponent(naam(vergelijk)) : ""));
   if (scroll) $("zoek").closest(".card").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
@@ -748,8 +803,9 @@ $("tabel").onclick = e => { const tr = e.target.closest("tr"); if (tr) kies(byCo
 /* Init */
 tekenKaart();
 tabel();
-const start = decodeURIComponent(location.hash.slice(1)).toLowerCase();
-kies(regios.find(r => r !== nl && naam(r).toLowerCase() === start) || nl);
+const [start, start2] = decodeURIComponent(location.hash.slice(1)).split("~");
+vergelijk = start2 ? opNaam(start2) || null : null;
+kies(opNaam(start) || nl);
 </script>
 </body>
 </html>
