@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Woningmarkt NL: huizenprijzen per gemeente</title>
+<meta name="description" content="Gemiddelde verkoopprijs van bestaande koopwoningen per gemeente en provincie, 1995 tot __JAAR__. Bron: CBS.">
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #fff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e3e3e0;
+    --accent: #2f6fde; --nl: #9a9aa0; --up: #c2410c; --down: #15803d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #151517; --card: #1f1f22; --ink: #ececef; --muted: #9a9aa2; --line: #2f2f33;
+            --accent: #6ea0ff; --nl: #75757c; --up: #fb923c; --down: #4ade80; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  main { max-width: 960px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .kpi .label { color: var(--muted); font-size: 13px; }
+  .kpi .value { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  label { font-weight: 600; display: block; margin-bottom: 6px; }
+  input[type=search] { width: 100%; padding: 10px 12px; font: inherit; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+  .legend { display: flex; gap: 16px; font-size: 14px; color: var(--muted); margin: 12px 0 4px; }
+  .legend span::before { content: ""; display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 6px; background: var(--c); }
+  svg { width: 100%; height: auto; display: block; }
+  svg text { fill: var(--muted); font-size: 12px; }
+  .grid line { stroke: var(--line); }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { cursor: pointer; user-select: none; color: var(--muted); font-weight: 600; font-size: 14px; }
+  th[aria-sort] { color: var(--ink); }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: var(--bg); }
+  .up { color: var(--up); } .down { color: var(--down); }
+  .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+  .tabs button { font: inherit; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .tabs button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  footer { color: var(--muted); font-size: 13px; }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Woningmarkt NL</h1>
+  <p class="sub">Gemiddelde verkoopprijs van bestaande koopwoningen, 1995–__JAAR__.</p>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="card">
+    <label for="zoek">Zoek je gemeente of provincie</label>
+    <input id="zoek" type="search" list="regiolijst" placeholder="bijv. Amersfoort" autocomplete="off">
+    <datalist id="regiolijst"></datalist>
+    <div class="legend"><span id="leg-regio" style="--c: var(--accent)"></span><span style="--c: var(--nl)">Nederland</span></div>
+    <svg id="grafiek" viewBox="0 0 900 320" role="img" aria-label="Prijsverloop"></svg>
+  </div>
+
+  <div class="card">
+    <div class="tabs" role="group" aria-label="Soort regio">
+      <button data-type="gemeente" aria-pressed="true">Gemeenten</button>
+      <button data-type="provincie" aria-pressed="false">Provincies</button>
+    </div>
+    <table>
+      <thead><tr>
+        <th data-key="naam">Regio</th>
+        <th data-key="prijs">Prijs __JAAR__</th>
+        <th data-key="d1">1 jaar</th>
+        <th data-key="d5">5 jaar</th>
+      </tr></thead>
+      <tbody id="tabel"></tbody>
+    </table>
+  </div>
+
+  <footer>
+    Bron: <a href="https://opendata.cbs.nl/statline/#/CBS/nl/dataset/83625NED/table">CBS, tabel 83625NED</a>
+    (bestaande koopwoningen; gemiddelde verkoopprijzen, regio). Gemeenten in de indeling van __JAAR__.
+  </footer>
+</main>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const { jaar, regios } = JSON.parse(document.getElementById("data").textContent);
+const nl = regios.find(r => r.type === "land");
+const euro = n => "€ " + n.toLocaleString("nl-NL");
+const pct = n => n == null ? "–" : (n > 0 ? "+" : "") + n.toLocaleString("nl-NL") + "%";
+const cls = n => n == null ? "" : n > 0 ? "up" : n < 0 ? "down" : "";
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+// KPIs
+const gemeenten = regios.filter(r => r.type === "gemeente");
+const duurste = gemeenten.reduce((a, b) => (b.prijs > a.prijs ? b : a));
+const goedkoopste = gemeenten.reduce((a, b) => (b.prijs < a.prijs ? b : a));
+document.getElementById("kpis").innerHTML = [
+  ["Nederland " + jaar, euro(nl.prijs)],
+  ["t.o.v. vorig jaar", `<span class="${cls(nl.d1)}">${pct(nl.d1)}</span>`],
+  ["Duurste gemeente", `${esc(duurste.naam)}<br><small>${euro(duurste.prijs)}</small>`],
+  ["Goedkoopste gemeente", `${esc(goedkoopste.naam)}<br><small>${euro(goedkoopste.prijs)}</small>`],
+].map(([l, v]) => `<div class="kpi"><div class="label">${l}</div><div class="value">${v}</div></div>`).join("");
+
+// Chart
+const W = 900, H = 320, P = { l: 70, r: 16, t: 12, b: 28 };
+function lijn(r, x, y) {
+  return r.jaren.map((j, i) => `${i ? "L" : "M"}${x(j).toFixed(1)},${y(r.prijzen[i]).toFixed(1)}`).join("");
+}
+function teken(regio) {
+  const reeksen = regio && regio !== nl ? [nl, regio] : [nl];
+  const jaren = reeksen.flatMap(r => r.jaren), prijzen = reeksen.flatMap(r => r.prijzen);
+  const j0 = Math.min(...jaren), j1 = Math.max(...jaren);
+  const step = 100000, max = Math.ceil(Math.max(...prijzen) / step) * step;
+  const x = j => P.l + (j - j0) / (j1 - j0) * (W - P.l - P.r);
+  const y = v => H - P.b - v / max * (H - P.t - P.b);
+  let s = '<g class="grid">';
+  for (let v = 0; v <= max; v += step) s += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${P.l - 8}" y="${y(v) + 4}" text-anchor="end">${v / 1000}k</text>`;
+  for (let j = Math.ceil(j0 / 5) * 5; j <= j1; j += 5) s += `<text x="${x(j)}" y="${H - 8}" text-anchor="middle">${j}</text>`;
+  s += "</g>";
+  s += `<path d="${lijn(nl, x, y)}" fill="none" stroke="var(--nl)" stroke-width="2"/>`;
+  if (regio && regio !== nl) s += `<path d="${lijn(regio, x, y)}" fill="none" stroke="var(--accent)" stroke-width="3"/>`;
+  document.getElementById("grafiek").innerHTML = s;
+  document.getElementById("leg-regio").textContent = regio && regio !== nl ? `${regio.naam} (${euro(regio.prijs)})` : "";
+  document.getElementById("leg-regio").hidden = !regio || regio === nl;
+}
+
+// Search
+const lijst = document.getElementById("regiolijst");
+lijst.innerHTML = regios.filter(r => r.type !== "land").map(r => `<option value="${esc(r.naam)}">`).join("");
+const zoek = document.getElementById("zoek");
+function kies(naam) {
+  const r = regios.find(r => r.naam.toLowerCase() === naam.trim().toLowerCase());
+  if (r) { teken(r); history.replaceState(null, "", "#" + encodeURIComponent(r.naam)); }
+  return r;
+}
+zoek.addEventListener("input", () => kies(zoek.value));
+
+// Table
+let type = "gemeente", sleutel = "prijs", omlaag = true;
+function tabel() {
+  const rijen = regios.filter(r => r.type === type).sort((a, b) => {
+    const va = a[sleutel], vb = b[sleutel];
+    if (va == null) return 1; if (vb == null) return -1;
+    const c = typeof va === "string" ? va.localeCompare(vb, "nl") : va - vb;
+    return omlaag ? -c : c;
+  });
+  document.getElementById("tabel").innerHTML = rijen.map(r =>
+    `<tr data-naam="${esc(r.naam)}"><td>${esc(r.naam)}</td><td>${euro(r.prijs)}</td>` +
+    `<td class="${cls(r.d1)}">${pct(r.d1)}</td><td class="${cls(r.d5)}">${pct(r.d5)}</td></tr>`).join("");
+  document.querySelectorAll("th").forEach(th => {
+    if (th.dataset.key === sleutel) th.setAttribute("aria-sort", omlaag ? "descending" : "ascending");
+    else th.removeAttribute("aria-sort");
+  });
+}
+document.querySelectorAll("th").forEach(th => th.addEventListener("click", () => {
+  omlaag = th.dataset.key === sleutel ? !omlaag : th.dataset.key !== "naam";
+  sleutel = th.dataset.key; tabel();
+}));
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
+  type = b.dataset.type;
+  document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  tabel();
+}));
+document.getElementById("tabel").addEventListener("click", e => {
+  const tr = e.target.closest("tr"); if (!tr) return;
+  zoek.value = tr.dataset.naam; kies(tr.dataset.naam);
+  zoek.scrollIntoView({ behavior: "smooth", block: "center" });
+});
+
+tabel();
+const start = decodeURIComponent(location.hash.slice(1));
+if (!(start && kies(start) && (zoek.value = start))) teken(null);
+</script>
+</body>
+</html>

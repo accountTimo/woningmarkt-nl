@@ -1,0 +1,63 @@
+import json
+import re
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import build  # noqa: E402
+import fetch  # noqa: E402
+
+
+def raw(code, period, price):
+    return {"RegioS": code.ljust(6), "Perioden": period, "GemiddeldeVerkoopprijs_1": price}
+
+
+class ToRecordsTest(unittest.TestCase):
+    def test_cleans_codes_names_and_types(self):
+        rows = [raw("GM0307", "2025JJ00", 551639), raw("PV26", "2025JJ00", 500000)]
+        recs = fetch.to_records(rows, {"GM0307": "Amersfoort", "PV26": "Utrecht (PV)"})
+        self.assertEqual(
+            recs[0], {"code": "GM0307", "naam": "Amersfoort", "type": "gemeente", "jaar": 2025, "prijs": 551639}
+        )
+        self.assertEqual(recs[1]["type"], "provincie")
+
+    def test_skips_missing_prices_and_non_yearly_periods(self):
+        rows = [raw("GM0307", "2025JJ00", None), raw("GM0307", "2025KW01", 1)]
+        self.assertEqual(fetch.to_records(rows, {}), [])
+
+
+class BuildRegionsTest(unittest.TestCase):
+    def rec(self, code, typ, jaar, prijs):
+        return {"code": code, "naam": code, "type": typ, "jaar": jaar, "prijs": prijs}
+
+    def test_changes_and_merged_municipalities(self):
+        records = [
+            self.rec("NL01", "land", 2020, 100),
+            self.rec("NL01", "land", 2024, 200),
+            self.rec("NL01", "land", 2025, 220),
+            # Merged away before 2025: must not show up.
+            self.rec("GM0001", "gemeente", 2020, 50),
+            # Only exists in 2025: no change figures.
+            self.rec("GM0002", "gemeente", 2025, 80),
+        ]
+        latest, regions = build.build_regions(records)
+        self.assertEqual(latest, 2025)
+        self.assertEqual([r["code"] for r in regions], ["NL01", "GM0002"])
+        nl = regions[0]
+        self.assertEqual((nl["d1"], nl["d5"]), (10.0, 120.0))
+        self.assertEqual(nl["jaren"], [2020, 2024, 2025])
+        self.assertEqual((regions[1]["d1"], regions[1]["d5"]), (None, None))
+
+    def test_render_embeds_valid_json_that_cannot_close_the_script(self):
+        regions = [{"naam": "</script><b>x", "type": "land"}]
+        html = build.render(2025, regions, '<script id="data">__DATA__</script> __JAAR__')
+        body = re.search(r'<script id="data">(.*)</script>', html, re.S).group(1)
+        self.assertNotIn("</script>", body)
+        self.assertEqual(json.loads(body)["regios"][0]["naam"], "</script><b>x")
+        self.assertTrue(html.endswith("2025"))
+
+
+if __name__ == "__main__":
+    unittest.main()
